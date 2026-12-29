@@ -1,0 +1,71 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000000"><meta name="color-scheme" content="dark"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="192.png"><link rel="stylesheet" href="style.css"><title>New WAS Study</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#162f32;background:#f5f8f7;font:16px/1.65 Tahoma,Arial,sans-serif}header{background:white;border-bottom:1px solid #dde8e5}nav,main{width:min(1080px,92%);margin:auto}nav,.row,.tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}nav{padding:15px 0}nav strong{font-size:24px;cursor:pointer;margin-left:auto}nav i{background:#104d44;color:#89f4be;border-radius:13px;padding:4px 10px;font-style:normal}main{padding:28px 0 80px}button,input{font:inherit;color:inherit}button{cursor:pointer;background:#e6f2ed;color:#116253;border:0;border-radius:12px;font-weight:bold;padding:10px 18px}button:hover{filter:brightness(.94)}button:active{transform:scale(.99)}nav button{background:none;color:#526767;padding:8px 12px}.active,.primary{background:#126c59;color:white}.hero{background:radial-gradient(ellipse at 20% 70%,#19665f,transparent 50%),#103c39;border-radius:26px;padding:36px 4%;position:relative;overflow:hidden;color:white}.hero>div{position:relative}.hero svg{position:absolute;left:0;top:0;height:100%;width:45%}.hero button{background:#acf3c9;color:#113e36}.hero .glass{background:#ffffff17;border:1px solid #ffffff55;color:white}.hero p{color:#d0e6df;margin:6px 0 22px}.tag,small{font: bold 13px Arial;letter-spacing:1px;color:#76e1bd}h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,4vw,40px);line-height:1.4;margin:8px 0}h2{font-size:23px}h3{line-height:1.35;font-size:19px}small{color:#147862}section,.card,label{background:white;border:1px solid #dde7e3;border-radius:18px;padding:22px}section{margin:15px 0}.between{justify-content:space-between}.grow{flex:1}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.card{display:flex;flex-direction:column;text-align:left;color:inherit;gap:6px;font-weight:normal;transition:.2s}.card:hover{transform:translateY(-3px);filter:none;border-color:#71baa6;box-shadow:0 7px 16px #1043320b}.card h3{margin-top:9px}.card span[dir=rtl]{text-align:right}.chip{display:inline-block;padding:6px 11px;border-radius:10px;font:bold 14px Arial;background:#dff6ec;color:#14705b}.card:nth-child(3n+2) .chip{background:#ede9fc;color:#6655a2}.card:nth-child(3n) .chip{background:#fff0d9;color:#a46219}.muted,.ar{color:#576f70;font-size:15px}.bar{background:#e5efec;border-radius:10px;height:7px;overflow:hidden;margin:10px 0}.bar div{height:100%;background:#25ae82}.tools{margin:26px 0 14px}.tools h2{margin-left:auto}input{padding:9px 13px;border-radius:12px;border:1px solid #d8e5e1;max-width:100%;background:white}.en{direction:ltr;text-align:left;font-family:Arial,sans-serif;font-size:18px;line-height:1.5}.ar{text-align:right;direction:rtl;margin-top:5px}.term{font-size:22px;font-weight:bold}.line{border-top:1px solid #e4ece9;margin:15px 0}.focus{max-width:780px;margin:auto}.choice{background:white;border:1px solid #d5e3e0;display:block;width:100%;margin:10px 0;text-align:left;font-weight:normal;color:inherit}.good{background:#dcf8e8;border-color:#27a875}.bad{background:#ffebea;border-color:#df7066;color:#993737}label{display:flex;gap:10px;cursor:pointer;padding:12px}input[type=checkbox]{accent-color:#157e61;width:18px}.flash{text-align:center;min-height:240px;padding:40px 20px}.flash .en{text-align:center;font-size:28px}.flash .ar{text-align:center}.soft{background:#edf8f2}.foot{margin-top:30px;text-align:center;color:#54726a;font-size:14px}
+@media(max-width:840px){.grid{grid-template-columns:1fr 1fr}nav{gap:4px}nav button{font-size:14px;padding:8px}.hero svg{opacity:.5}}@media(max-width:600px){.grid{grid-template-columns:1fr}nav strong{width:100%;text-align:center}nav{justify-content:center}main{padding-top:16px}.hero{padding:25px 18px}.hero svg{opacity:.18;width:68%}.hero p{font-size:14px}button{padding:10px 12px;font-size:14px}.tools input{width:100%}section{padding:16px}.row{gap:8px}.card{padding:17px}.en{font-size:17px}}
+.notes{border:1px solid #bbddcd;background:#ebf7f1;border-radius:16px;padding:15px 20px}.notes summary{cursor:pointer;font-weight:bold;color:#105f51}.notes .en{margin-top:6px}.focus section[id]{padding:17px 20px}.focus section[id] .tools{margin:12px 0 0}.focus section[id] .tools button{padding:6px 15px}.focus section[id] .term+.ar{color:#116253;font-weight:bold;margin:0 0 10px}.focus section[id] .term{font-size:20px}.focus section[id] .en:not(.term){line-height:1.35}.focus section[id] .ar{font-size:16px}.focus section[id] small{float:right}.focus section[id] .term{padding-right:93px}button.choice .ar{font-weight:normal}
+.focus section.study{padding:22px;scroll-margin-top:14px}
+.focus section.study small{float:none}.focus section.study .term{padding:0}
+.focus section.study>.term{font-size:24px;margin-top:8px}
+.facts{text-align:left;counter-reset:item;margin-top:14px}
+.fact{display:grid;grid-template-columns:25px 1fr;gap:10px;direction:ltr;padding:13px 0;border-top:1px solid #deeae5}
+.fact b{display:grid;place-items:center;background:#dff5eb;color:#166a52;border-radius:8px;width:24px;height:24px;font: bold 14px Arial}
+.fact .en,.flash .fact .en{font-size:17px;text-align:left;line-height:1.45}
+.fact .ar,.flash .fact .ar{text-align:right;line-height:1.55}
+.review{text-align:right;font-size:14px;color:#48655e;margin:8px 0}
+.links{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:6px}
+.linked{background:#f3f8f6;border:1px solid #dceae5;font-weight:400;padding:12px;display:flex;flex-direction:column;align-items:stretch;justify-content:start;gap:2px}
+.focus section .linked .en,.focus section.study .linked .en:not(.term){font-size:15px;line-height:1.4;text-align:left}
+.focus section .linked .en.term{font-size:16px;color:#0b6450}
+.focus section .linked .en.term:after{content:' ↗'}
+.focus section.study .linked .ar,.flash .linked .ar{font-size:14px;line-height:1.5;margin:0;text-align:right}
+.focus section.study .linked .term+.ar{margin:0 0 4px}
+.topic{margin:12px 0;background:#edf7f3;padding:8px;border-radius:8px}
+@media(max-width:560px){.links{grid-template-columns:1fr}.focus section.study{padding:15px}.fact{grid-template-columns:19px 1fr;gap:8px}.fact b{width:19px;height:21px}.focus section.study>.term{font-size:21px}}
+
+dialog{width:min(96vw,1200px);border:0;border-radius:19px;padding:14px;color:#103c39}dialog::backdrop{background:#052526bc}dialog label{padding:3px;border:none}select{font:inherit;border:1px solid #bcd4ce;color:inherit;border-radius:7px}#sheet{overflow:auto;margin:10px 0;background:#f0f6f5;max-height:68dvh;direction:ltr}#sheet img{display:block;width:100%;max-height:68dvh;object-fit:contain;cursor:zoom-in}#sheet.zoom img{width:1480px;max-height:none;cursor:zoom-out}.slidebutton{background:#edf3ff;color:#355786}.focus .linked .term+.ar{margin-bottom:0!important}.links .linked{padding:9px}.flash .ar{overflow-wrap:anywhere}dialog button{font-size:14px;padding:7px 10px}.jump{margin:12px 0 0;width:100%;padding:9px;background:white}
+.fact>div{min-width:0;overflow-wrap:anywhere}.fact .ar{direction:rtl}.source{margin:14px 0;color:#375d59;background:#e8f4f1;padding:12px 16px;border-radius:14px}.choice{overflow-wrap:anywhere}summary{cursor:pointer}
+:root{color-scheme:dark;background:#000;--surface:#111415;--edge:#293133;--text:#e1e6e6;--secondary:#b2c0c1;--mint:#87d6bb}
+body{background:#000;color:var(--text)}
+header{background:#080a0a;border-color:#202626}
+nav i,button,.chip,.fact b{background:#15332c;color:var(--mint)}
+nav button{background:transparent;color:var(--secondary)}
+button:hover{filter:brightness(1.14)}
+nav button:hover{background:#152421}
+:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+.active,.primary,.hero button{background:#175a49;color:#e1f5ec}
+.hero{background:radial-gradient(ellipse at 20% 70%,#10342d,transparent 60%),#091513;color:var(--text);border:1px solid #1a342d}
+.hero svg{filter:brightness(.7)}
+.hero .glass{background:#142521;border-color:#35534b;color:#cee5dc}
+.hero p,.source,.review,.muted,.ar,.foot{color:var(--secondary)}
+small,.tag,.focus section[id] .term+.ar,.notes summary,.focus section .linked .en.term{color:var(--mint)}
+section,.card,label,dialog,.notes,.linked,.topic,.source,.soft{background:var(--surface);border-color:var(--edge)}
+.card:hover{background:#141c1a;border-color:#467a69}
+.card:nth-child(3n+2) .chip{background:#282339;color:#c5b8ef}
+.card:nth-child(3n) .chip{background:#332719;color:#e8bf89}
+.bar{background:#26302e}.bar div{background:#56ae91}
+input,select,.jump,.choice{background:#0a0d0e;border-color:#374243;color:var(--text)}
+input::placeholder{color:#9dacad}
+.fact,.line{border-color:var(--edge)}
+.good{background:#102c21;border-color:#389765;color:#b2e9cc}
+.bad{background:#331a1d;border-color:#ba595f;color:#ffc0bf}
+.slidebutton{background:#172839;color:#a9c9ef}
+dialog{color:var(--text)}dialog::backdrop{background:#000d}
+#sheet{background:#000}#sheet img{filter:brightness(.58)}
+html.original #sheet img{filter:none}
+::selection{background:#285448;color:#eef8f5}
+.choice.chosen,button.chosen{background:#133a32;border:1px solid #74d4b2;color:#d9fff1}.instruction{color:#adc9c0;margin:18px 0 10px;font-size:16px}.statement,.hint{padding:10px 0;color:#bedad2}.proof{border-top:1px solid #324441;padding:14px 0;margin-top:10px}.proof button{margin-top:10px}.wrongText{color:#ffa6a5}.rightText{color:#8ce6b1}.quizSetup{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:16px;margin-bottom:16px}.jump{max-width:100%;min-width:0}.proof select{font-size:16px}.choice:disabled{cursor:default}.term+button{margin:10px 0}#check:disabled{opacity:.5;cursor:not-allowed}.proof .en{overflow-wrap:anywhere}</style>
+
+<header><nav><strong onclick="dashboard()" dir="ltr"><em>W</em> WAS <small>STUDY</small></strong><button onclick="dashboard()">لوحتي</button><button id="course" onclick="home()">المادة</button><button id="err" onclick="mistakes()"></button><button onclick="trophies()">التروفيات</button><button onclick="settings()">الإعدادات</button></nav></header>
+<script>
+setTimeout(async()=>{
+ if(window.wasReady||!window.caches)return
+ const url=new URL('./',location.href).href,c=await caches.open('was-center:'+url),r=await c.match(url+'state')
+ if(!r)return
+ const s=await r.json()
+ if(s.trial&&s.previous&&document.querySelector('main').childElementCount===0){
+ await c.put(url+'state',new Response(JSON.stringify({active:s.previous})));location.reload()
+ }
+},15000)
+</script>
+<main id="app">WAS77WAS · V1.0</main><dialog id="report"></dialog><dialog id="viewer" aria-label="Slides"></dialog><aside id="toast" role="status" hidden></aside>
+<script src="quiz.js"></script><script src="hub.js"></script><script src="updates.js"></script><script src="import.js"></script></html>

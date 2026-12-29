@@ -1,0 +1,21 @@
+html:root{--mint:#ff7784;--surface:#111114;--edge:#2c2a30;--secondary:#bfbac1;--text:#eeeef1}
+body header{background:#09090b;border-color:#262329}
+header nav strong{font:900 20px Arial;letter-spacing:-1px}
+strong em,.rank{display:inline-grid;place-items:center;background:#da203c;color:white;font:bold italic 21px Arial;width:38px;height:38px;clip-path:polygon(20% 0,100% 0,100% 78%,80% 100%,0 100%,0 20%)}
+body .banner{padding:clamp(18px,4vw,38px);background:radial-gradient(ellipse at 8% 0%,#6c1022aa,transparent 55%),repeating-linear-gradient(125deg,#ffffff03 0px 1px,transparent 1px 16px),#130d11;border:1px solid #52232e}
+.banner h1{font-weight:900}.banner .rank{width:clamp(64px,13vw,108px);height:clamp(70px,14vw,112px);font-size:clamp(23px,5vw,43px);background:linear-gradient(130deg,#ff526b,#86021c)}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:24px}
+.metrics div{border-inline-start:2px solid #97223a;padding-inline:14px}.metrics strong{font:700 28px Arial;display:block}.metrics span{font-size:14px;color:#cbc2c6}
+body button,body .fact b,body .chip,body .slidebutton,body .card:nth-child(n) .chip{background:#322029;color:#ffb8c3}body button.primary,button.resume{background:#bd1635;color:white}
+body nav button{background:transparent;color:#e6dfe1}
+body nav button:hover,body .card:hover,body .choice.chosen,body button.chosen{background:#30181e;border-color:#e75570}
+body .bar{background:#30252c}body .bar div{background:linear-gradient(90deg,#a61232,#ff5167)}
+body input,body select,body .jump,body .choice,body textarea{background:#09090c;border-color:#40363b;color:#eee}
+body button.choice.good{background:#112c22;color:#c9fadb;border-color:#4aaa7c}body .choice.bad{background:#471622;color:#ffcaca}
+section,button,h1,h2,h3,.en,.ar,.grid>*{min-width:0;overflow-wrap:anywhere}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);max-width:92%;width:max-content;border:1px solid #df526a;border-radius:16px;background:#211116;color:#ffe5e9;box-shadow:0 12px 60px #000b;padding:14px 20px;z-index:100;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){#toast{animation:pop .25s ease-out}@keyframes pop{from{opacity:0;bottom:0}}}
+.medal{margin:4px 0;border-top:3px solid var(--metal);background:linear-gradient(150deg,#ffffff08,transparent),#101013}.medal small{color:var(--metal)}.medal h3{margin:12px auto}.tier0{--metal:#e7a67b}.tier1{--metal:#dce1ef}.tier2{--metal:#ffcc51}.tier3{--metal:#7fe4ff}.locked{border-top-color:#49444c;color:#b3abb6}
+#report{max-width:750px;max-height:88dvh}button.resume{position:sticky;top:0;z-index:2}
+#canvas{max-width:100%;margin:10px 0;filter:brightness(.78)}textarea,#draft input:not([type=checkbox]){display:block;width:100%;margin:12px 0;padding:12px;font:inherit;border-radius:10px}textarea{min-height:130px}
+@media(max-width:620px){.metrics{grid-template-columns:1fr 1fr}.metrics strong{font-size:23px}nav{gap:2px}body nav button{font-size:13px;padding:7px}.banner .rank{font-size:23px}#toast{font-size:14px}}
