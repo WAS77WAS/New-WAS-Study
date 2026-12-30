@@ -18,7 +18,7 @@ setTimeout(async()=>{
  if(!r)return
  const s=await r.json()
  if(s.trial&&s.previous&&document.querySelector('main').querySelector('.splash')){
- await c.put(url+'state',new Response(JSON.stringify({active:s.previous})));location.reload()
+ await c.put(url+'state',new Response(JSON.stringify({active:s.previous,held:s.active})));location.reload()
  }
 },15000)
 </script>

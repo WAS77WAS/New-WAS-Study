@@ -66,7 +66,7 @@ function viewer(i,n){
 const btn=(t,f,s='')=>'<button class="'+s+'" onclick="'+f+'">'+t+'</button>',pair=(e,a,x='',show=true)=>'<div class="en '+x+'">'+e+'</div>'+(show?'<div class="ar">'+a+'</div>':''),bar=(n,m)=>'<div class="bar"><div style="width:'+100*n/m+'%"></div></div>',count=l=>l.c.filter(c=>S.done[c.id]).length,qs=i=>Q.filter(q=>q.c.l.i===i)
 function page(h,focus=false){
  save()
- $('app').innerHTML=(focus?'<div class="focus">':'<div>')+h+'</div><div class="foot"><div id="help"></div><p>'+(persist?say('تقدّمك محفوظ في هذا المتصفح','Progress saved in this browser'):say('التخزين غير متاح','Storage unavailable'))+'</p><div dir="ltr">Nawa | نواة · Smart Learning Platform<br>Developed by WAS77WAS</div></div>'
+ $('app').innerHTML=(focus?'<div class="focus">':'<div>')+h+'</div><div class="foot"><div id="help"></div><p>'+(persist?say('تقدّمك محفوظ في هذا المتصفح','Progress saved in this browser'):say('التخزين غير متاح','Storage unavailable'))+'</p><div dir="ltr">Nawa | نواة · Smart Learning Platform<br>Developed by WAS77WAS · v'+VERSION+'</div></div>'
  scrollTo(0,0);localize()
 }
 function home(){

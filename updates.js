@@ -1,4 +1,4 @@
-const VERSION='1.1.0',baseURL=new URL('./',location.href).href,metaKey='was-center:'+baseURL
+const VERSION='1.1.1',baseURL=new URL('./',location.href).href,metaKey='was-center:'+baseURL
 let newest=null,updateBusy=false,installEvent,updateStatus='',pending=false
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e})
 async function installApp(){
@@ -26,6 +26,7 @@ async function digest(r){return Array.from(new Uint8Array(await crypto.subtle.di
 async function trusted(name){
  const url=new URL(name,baseURL)
  if(url.origin!==location.origin||!url.href.startsWith(baseURL)||!isSecureContext)throw Error('source')
+ url.searchParams.set('pulse',name==='version.json'?String(Date.now()):newest.version)
  const r=await fetch(url,{cache:'no-store',redirect:'error',credentials:'omit'})
  if(!r.ok||r.url!==url.href)throw Error('origin')
  return r
@@ -59,13 +60,17 @@ async function checkUpdates(apply=false){
   if(!validManifest(m)||m.version.split('.').reduce((a,n,i)=>a||Number(n)-Number(VERSION.split('.')[i]),0)<0)throw Error('integrity')
   newest=m
   const s=await getVersion()
+  if(!apply&&m.version!==VERSION){
+   await registration?.update()
+   if((await getVersion()).active===m.version)await acceptReady(m.version)
+  }
   if(!s.active||apply){
    pending=true;await stage(m)
    if(s.active&&s.active!==m.version&&place!=='settings'){statusLine('جاهز. ثبّت من الإعدادات عند الانتهاء.');pending=false;return}
    if(s.active!==m.version){
     if(s.active&&place!=='settings')return
     await setVersion({active:m.version,previous:s.active,trial:!!s.active})
-    if(s.active){save();location.reload();return}
+    if(s.active&&place==='settings'){location.reload();return}
    }
    pending=false
   }
@@ -82,16 +87,33 @@ async function rollback(){
  if(!r)return statusLine('الإصدار السابق غير مكتمل')
  const m=await r.json()
  for(const f of m.files){const a=await c.match(baseURL+f.path);if(!a||await digest(a)!==f.sha)return statusLine('النسخة السابقة غير سليمة')}
- await setVersion({active:s.previous,previous:s.active});save();location.reload()
+ await setVersion({active:s.previous,previous:s.active,held:s.active});location.reload()
 }
+let registration,refreshing=false
+async function acceptReady(version){
+ if(version===VERSION||refreshing)return
+ const s=await getVersion()
+ if(s.active!==version||s.held===version)return
+ if(place==='dash'&&!document.hidden&&!document.querySelector('dialog[open]')){
+  refreshing=true
+  location.reload()
+ }else statusLine(say('التحديث جاهز عند الفتح التالي','Update ready on next open'))
+}
+navigator.serviceWorker?.addEventListener('message',({data:d})=>{
+ if(d?.type==='pulse-ready')acceptReady(d.version)
+ if(d?.type==='pulse-progress')statusLine(Math.floor(100*d.done/d.total)+'%'+(d.rate?' · '+Math.round(d.rate/1024)+' KB/s · '+Math.ceil((d.total-d.done)/d.rate)+' s':''))
+})
 async function startUpdate(){
  if(!navigator.serviceWorker)return statusLine('يتطلب متصفحًا يدعم التثبيت واتصالًا آمنًا')
  try{
-  await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready
+  registration=await navigator.serviceWorker.register('sw.js',{updateViaCache:'none'});await navigator.serviceWorker.ready
   const s=await getVersion()
   if(s.trial&&s.active===VERSION)await setVersion({...s,trial:false})
   window.wasReady=true
+  if(s.active&&s.active!==VERSION&&s.trial){await acceptReady(s.active);return}
   await checkUpdates()
  }catch{statusLine('تعذّر تفعيل العمل دون إنترنت')}
 }
 addEventListener('online',()=>checkUpdates(pending&&place==='settings'))
+
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&place==='dash')checkUpdates()})
