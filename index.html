@@ -1,12 +1,12 @@
 <!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#110D1B"><meta name="apple-mobile-web-app-title" content="Nawa">
 <title>Nawa | نواة — Smart Learning Platform</title>
-<script>
+<script src="appearance.js"></script><script>
 function applyTheme(mode){
  document.documentElement.dataset.theme=mode
  document.querySelector('[name="theme-color"]').content=mode==='light'?'#F7F5FF':'#110D1B'
 }
-try{applyTheme(localStorage.nawaTheme==='light'?'light':'dark')}catch{applyTheme('dark')}
+const appearance=atlasAppearance({initial:'dark',key:'nawaTheme',change:applyTheme})
 </script>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="nawa.svg"><link rel="apple-touch-icon" href="192.png"><link rel="stylesheet" href="style.css">
 <header><nav><button class="brand" onclick="dashboard()" dir="ltr"><img width="45" height="45" src="nawa.svg" alt="">Nawa <span>| نواة</span></button>
@@ -23,4 +23,4 @@ setTimeout(async()=>{
 },15000)
 </script>
 <main id="app"><div class="splash"><img src="nawa.svg" alt="" width="90"><h1>Nawa | نواة</h1>Smart Learning Platform</div></main><dialog id="report"></dialog><dialog id="viewer" aria-label="Slides"></dialog><aside id="toast" role="status" hidden></aside>
-<script src="quiz.js"></script><script src="hub.js"></script><script src="pulse.js"></script><script src="updates.js"></script><script src="nawa.js"></script><script src="import.js"></script></html>
+<script src="atlas.js"></script><script src="quiz.js"></script><script src="hub.js"></script><script src="pulse.js"></script><script src="updates.js"></script><script src="nawa.js"></script><script src="smart.js"></script><script src="exams.js"></script><script src="import.js"></script></html>

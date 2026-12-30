@@ -4,17 +4,18 @@ const action=(ar,en,f,s='')=>btn(say(ar,en),f,s)
 function themeLabel(){
  const light=document.documentElement.dataset.theme==='light'
  $('theme').textContent=light?'☾':'☼'
+ $('theme').setAttribute('aria-label',say('المظهر','Theme'))
  $('theme').title=light?say('الوضع الداكن','Dark mode'):say('الوضع الفاتح','Light mode')
 }
 function changeTheme(){
  const theme=document.documentElement.dataset.theme==='light'?'dark':'light'
- applyTheme(theme);themeLabel()
+ appearance.set(theme);themeLabel()
  try{localStorage.nawaTheme=theme}catch{toast(say('تعذّر حفظ المظهر','Could not save theme'))}
 }
 function nav(){
  themeLabel()
  for(const e of document.querySelectorAll('[data-route]')){
- const active=({edit:'library',flash:'lesson',quick:'lesson',setup:'quiz'})[place]||place
+ const active=({smart:'quiz',edit:'library',flash:'lesson',quick:'lesson',setup:'quiz'})[place]||place
  if(e.dataset.route===active)e.setAttribute('aria-current','page');else e.removeAttribute('aria-current')
  }
 }
@@ -25,13 +26,14 @@ function trophyProgress(t){
  const [id,code]=t.key.split(':'),p=library.find(p=>p.id===id)
  if(!p){const x=summary();return Math.min(100,Math.floor(100*({habit:x.days/3,week:x.days/7,elite:Math.min(x.xp/1600,1)*.5+(x.items.some(v=>v.scope!=='all'&&v.tier===3&&v.date)?.5:0)})[code]||0))}
  const d=metrics(p)
- return Math.min(99,Math.floor(100*({chapter:Math.max(...d.lessons.map(x=>x.done/x.total)),finish:d.percent/100,master:(d.done+d.mastered)/(d.pack.cards.length+d.pack.cards.filter(c=>c.rows.some(r=>r[1]!=='-')).length),clean:Math.max(0,...d.s.history.filter(h=>!h.assisted&&h.total>=Math.min(10,p.cards.length)).map(h=>h.percent/100)),review:Math.max(0,...Object.values(d.s.skills).map(v=>v.wins/2))})[code]||0))
+ if(code==='master')return platinum(d).progress
+ return Math.min(99,Math.floor(100*({chapter:Math.max(...d.lessons.map(x=>x.done/Math.max(1,x.total))),finish:d.percent/100,master:(d.done+d.mastered)/(d.pack.cards.length+d.pack.cards.filter(c=>c.rows.some(r=>r[1]!=='-')).length),clean:Math.max(0,...d.s.history.filter(h=>!h.assisted&&h.total>=Math.min(10,p.cards.length)).map(h=>h.percent/100)),review:Math.max(0,...Object.values(d.s.skills).map(v=>v.wins/2))})[code]||0))
 }
 function trophies(){
  resetRoute('trophies');const {items,won}=summary()
  page('<section><small>WAS STUDY TROPHIES</small><h1>'+say('إنجازاتي','Achievements')+'</h1><strong dir="ltr">'+won+' / '+items.length+'　'+Math.floor(won*100/items.length)+'%</strong>'+bar(won,items.length)+'</section>'+['all',...library.map(p=>p.id)].map(scope=>'<h2>'+(scope==='all'?say('الحساب العام','Account'):esc(library.find(p=>p.id===scope).name))+'</h2><div class="grid">'+items.filter(t=>t.scope===scope).map(t=>{
  const secret=t.hidden&&!t.date,n=trophyProgress(t)
- return '<section class="medal tier'+t.tier+(t.date?'':' locked')+'"><div class="row between"><small>'+tiers[t.tier]+'</small>'+trophyIcon+'</div><h3>'+(secret?say('تروفي سرّي','Secret trophy'):t.name)+'</h3><p>'+(secret?'•••':t.goal)+'</p>'+(secret?'':bar(n,100))+'<div class="muted">'+(t.date?'✓ '+dateText(t.date):say('مقفل','Locked')+(secret?'':' · '+n+'%'))+'</div></section>'}).join('')+'</div>').join(''))
+ return '<section class="medal tier'+t.tier+(t.date?'':' locked')+'"><div class="row between"><small>'+tierLabel(t.tier)+'</small>'+['✦','◆','★','♛'][t.tier]+trophyIcon+'</div><h3>'+(secret?say('تروفي سرّي','Secret trophy'):t.name)+'</h3><p>'+(secret?'•••':t.goal)+'</p>'+(secret?'':bar(n,100))+'<div class="muted">'+(t.date?'✓ '+dateText(t.date):say('مقفل','Locked')+(secret?'':' · '+n+'%'))+'</div></section>'}).join('')+'</div>').join(''))
 }
 function dashboard(){
  if(window.wasReady&&newest&&newest.version!==VERSION)setTimeout(()=>{if(pulseIdle())checkUpdates()},300)
@@ -39,17 +41,18 @@ function dashboard(){
  const stat=(a,b)=>'<div><strong dir="ltr">'+a+'</strong><span>'+b+'</span></div>'
  const restore=action('استيراد مادة أو نسخة','Import course or backup','pickPack()','primary')
  const prior=action('نقل تقدّمي السابق','Recover progress','recovery()')
- let h='<section class="banner"><div><small dir="ltr">NAWA　/　'+say('مساحة التعلّم','LEARNING SPACE')+'</small><h1>'+(d?say('أهلًا بعودتك','Welcome back'):say('مرحبًا بك في نواة','Welcome to Nawa'))+'</h1><p>'+(d?esc(course.name)+' · <bdi>'+L[S.last].e+'</bdi>':say('اجمع موادك، وراجع أخطاءك، وتابع تقدّمك من مكان واحد.','Study your courses, review mistakes and track progress in one place.'))+'</p>'+(d?action('أكمل مذاكرتك','Resume studying','lesson(S.last,S.anchor??-1)','primary')+(S.session?action('تابع الاختبار','Resume quiz','restoreQuiz()'):action('راجع نقاط ضعفي','Review weak points','weakQuiz()')):restore+prior)+'</div><img src="atlas.svg" alt=""></section>'
+ let h='<section class="banner"><div><small dir="ltr">NAWA　/　'+say('مساحة التعلّم','LEARNING SPACE')+'</small><h1>'+(d?say('أهلًا بعودتك','Welcome back'):say('مرحبًا بك في نواة','Welcome to Nawa'))+'</h1><p>'+(d?esc(course.name)+' · <bdi>'+L[S.last].e+'</bdi>':say('اجمع موادك، وراجع أخطاءك، وتابع تقدّمك من مكان واحد.','Study your courses, review mistakes and track progress in one place.'))+'</p>'+(d?action('أكمل مذاكرتك','Resume studying','lesson(S.last,S.anchor??-1)','primary')+action('منشئ الاختبارات','Smart Exam Builder','smartBuilder()','primary')+(S.smart?action('متابعة النموذج','Resume form','showSmart()'):'')+(S.session?action('تابع الاختبار','Resume quiz','restoreQuiz()'):action('راجع نقاط ضعفي','Review weak points','weakQuiz()')):restore+prior)+'</div><img src="atlas.svg" alt=""></section>'
  h+='<div class="metrics"><div class="level"><b class="rank">'+rank+'</b><div class="grow"><b>'+say('المستوى ','Level ')+level+'</b>'+bar(xp%100,100)+'<span dir="ltr">'+xp+' / '+level*100+' XP</span></div></div>'+stat(won+'/'+items.length,say('الإنجازات','Achievements'))+stat(days,say('أيام نشطة','Active days'))+stat(Math.floor(data.reduce((n,d)=>n+d.s.time,0)/60),say('دقائق نشطة','Active minutes'))+stat(data.reduce((n,d)=>n+d.mastered,0),say('بطاقات متقنة','Mastered cards'))+'</div>'
- h+='<div class="tools"><h2>'+say('موادي','My courses')+'</h2>'+action('＋ إضافة مادة','＋ Add course','editor()')+(d?action('إدارة المواد','Manage courses','courses()'):'')+'</div>'
- h+=courseGrid(data,false)
+ h+='<div class="tools"><h2>'+say('موادي','My courses')+'</h2>'+action('＋ إضافة PDF','＋ Add PDF','smartImport()')+(d?action('إدارة المواد','Manage courses','courses()'):'')+'</div>'
+ if(d)h+=action('اختبار سريع','Build exam','smartBuilder()','primary')
+ h+=courseGrid(data,false)+rewardBoard(items,data,d)
  if(!d)h+='<section><h3>'+say('لديك مادة في الموقع القديم؟','Studied on the previous site?')+'</h3><p class="muted">'+say('اختر «نقل تقدّمي السابق» لاستعادة البطاقات والأخطاء من ملفك. تبقى بياناتك في هذا المتصفح.','Recover cards and mistakes from your previous export. Your data stays in this browser.')+'</p></section>'
  if(d){
  const weak=d.lessons.map((x,i)=>({...x,i})).sort((a,b)=>b.weak-a.weak)
  h+='<section><div class="row between"><h2>'+say('تقدّمي','My progress')+'</h2>'+action('خطتي الدراسية','Study plan','plan()')+'</div><p>'+say('الإتقان يحتاج إجابتين صحيحتين متتاليتين دون تلميح وإجابة صحيحة في يومين مختلفين لكل نقطة.','Mastery requires two consecutive unaided correct answers and correct recall on two different days per point.')+'</p>'
  h+='<div class="tools"><h3>'+say('تحتاج مراجعة','Needs review')+'</h3>'+(weak.filter(x=>x.weak).map(x=>btn(esc(x.name)+' · '+x.weak,'lesson('+x.i+')')).join('')||'—')+'</div><div class="tools"><h3>'+say('نقاط القوة','Strengths')+'</h3>'+(weak.filter(x=>x.attempts>=3&&x.good/x.attempts>=.8&&!x.weak).map(x=>btn(esc(x.name)+' · '+Math.round(100*x.good/x.attempts)+'%','lesson('+x.i+')')).join('')||'—')+'</div>'
  const log=S.history,sum=(arr,k)=>arr.reduce((a,x)=>a+Number(x[k]),0),n=sum(log,'total')
- h+='<details><summary>'+say('نتائج الاختبارات','Quiz history')+' · '+log.length+'</summary><p>'+say('الإجابات في الجولات المكتملة','Completed quiz answers')+' · '+n+'　'+(n?Math.round(100*sum(log,'score')/n)+'%':'—')+'</p>'+[1,7,30].map(days=>{const date=new Date();date.setHours(0,0,0,0);date.setDate(date.getDate()+1-days);return '<p>'+say('آخر ','Last ')+days+say(' يوم · إجابات ',' days · answers ')+sum(log.filter(x=>x.date>=date),'total')+'</p>'}).join('')+log.map(x=>'<p>'+dateText(x.date)+' · '+Number(x.score)+' / '+Number(x.total)+' · '+Number(x.percent)+'%</p>').join('')+'</details></section>'
+ h+='<details><summary>'+say('نتائج الاختبارات','Quiz history')+' · '+log.length+'</summary><p>'+say('الإجابات في الجولات المكتملة','Completed quiz answers')+' · '+n+'　'+(n?Math.round(100*sum(log,'score')/n)+'%':'—')+'</p>'+[1,7,30].map(days=>{const date=new Date();date.setHours(0,0,0,0);date.setDate(date.getDate()+1-days);return '<p>'+say('آخر ','Last ')+days+say(' يوم · إجابات ',' days · answers ')+sum(log.filter(x=>x.date>=date),'total')+'</p>'}).join('')+log.map(x=>'<p>'+safe(x.kind||'')+' · '+dateText(x.date)+' · '+Number(x.score)+' / '+Number(x.total)+' · '+Number(x.percent)+'%</p>').join('')+'</details></section>'
  }
  if(won)h+='<section><h2>'+say('سجل الإنجازات','Achievement history')+'</h2>'+items.filter(t=>t.date).sort((a,b)=>b.date-a.date).map(t=>'<p>'+t.name+' · '+dateText(t.date)+'</p>').join('')+'</section>'
  page(h)
@@ -64,7 +67,7 @@ function courseGrid(data,manage){
  return '<section>'+card+'<p>'+say('المتبقي ','Remaining ')+(d.lessons.length-d.chapters)+'</p><div class="tools">'+action('تنظيم','Organize','organize('+i+')')+btn(s.archived?say('إلغاء الأرشفة','Unarchive'):say('أرشفة','Archive'),'archiveCourse('+i+')')+action('تصدير','Export','single('+i+')')+'</div></section>'
  }).join('')+'</div>'
 }
-function courses(){resetRoute('library');page('<h1>'+say('موادي','My courses')+'</h1><div class="tools">'+action('إضافة مادة','Add course','editor()','primary')+action('استيراد مادة أو نسخة','Import course or backup','pickPack()')+action('نقل تقدّمي السابق','Recover progress','recovery()')+'</div>'+courseGrid(library.map(metrics),true))}
+function courses(){resetRoute('library');page('<h1>'+say('موادي','My courses')+'</h1><div class="tools">'+action('إضافة مادة','Add course','smartImport()','primary')+action('استيراد مادة أو نسخة','Import course or backup','pickPack()')+action('نقل تقدّمي السابق','Recover progress','recovery()')+'</div>'+courseGrid(library.map(metrics),true))}
 function organize(i){
  const s=stateFor(library[i])
  const year=prompt(say('السنة الدراسية','Academic year'),s.year||'');if(year===null)return
@@ -88,7 +91,7 @@ function training(){
  ['نقاط الضعف','Weak points','weakQuiz()','تدرّب على الأخطاء السابقة بدءًا بالأكثر تكرارًا.','Start with recurring mistakes.'],
  ['الزبدة للاختبار','Key terms','terms()','المصطلحات ونصوصها الأصلية من المحاضرة الأخيرة.','Terms and excerpts from your last lecture.'],
  ['مراجعة شاملة','Full review','lesson(S.last)','راجع كل بطاقات المحاضرة وافتح السلايدات الأصلية.','Review the full lecture with slide references.']]
- page('<h1>'+say('التدريب والاختبارات','Practice and exams')+'</h1><div class="tools">'+(S.session?action('تابع الاختبار','Resume quiz','restoreQuiz()','primary'):'')+action('مساعد نواة','Nawa assistant','assistantMenu()')+'</div><div class="grid">'+methods.map(([ar,en,f,a,b])=>btn('<h3>'+say(ar,en)+'</h3><p class="muted">'+say(a,b)+'</p>',f,'card')).join('')+'</div>')
+ page('<h1>'+say('التدريب والاختبارات','Practice and exams')+'</h1><div class="tools">'+action('منشئ الاختبارات','Smart Exam Builder','smartBuilder()','primary')+(S.smart?action('متابعة النموذج','Resume form','showSmart()'):'')+(S.session?action('تابع الاختبار','Resume quiz','restoreQuiz()','primary'):'')+action('مساعد نواة','Nawa assistant','assistantMenu()')+'</div><div class="grid">'+methods.map(([ar,en,f,a,b])=>btn('<h3>'+say(ar,en)+'</h3><p class="muted">'+say(a,b)+'</p>',f,'card')).join('')+'</div>')
 }
 function spaced(){
  const due=original.filter(q=>{const b=S.skills[q.row];return b&&(!b.day||Date.parse(today())-Date.parse(b.day)>=(b.wins>=2&&b.streak>=2?7:1)*86400000)})
@@ -97,7 +100,7 @@ function spaced(){
 }
 function terms(){
  resetRoute('quick')
- page('<h1>'+say('الزبدة للاختبار','Key terms')+'</h1>'+original.filter(q=>q.c.l.i===S.last).map(q=>'<section>'+english(q.word,'term')+evidence(q)+'</section>').join(''),true)
+ page(lectureDigest(S.last)+'<h1>'+say('الزبدة للاختبار','Key terms')+'</h1>'+original.filter(q=>q.c.l.i===S.last).map(q=>'<section>'+english(q.word,'term')+evidence(q)+'</section>').join(''),true)
 }
 function assistantMenu(){
  page('<h1>'+say('مساعد نواة','Nawa assistant')+'</h1><p>'+say('اختصارات محلية للنصوص المعتمدة فقط. لا يولّد شروحات جديدة.','Local shortcuts to approved material. No generated explanations.')+'</p><section class="tools">'+action('أكمل مذاكرتك','Resume','lesson(S.last,S.anchor??-1)')+action('اختبرني في المحاضرة','Quiz this lecture','lessonQuiz(S.last)')+action('راجع أخطائي','My mistakes','mistakes()')+action('أعطني الزبدة','Key terms','terms()')+action('درّبني على نقاط ضعفي','Review weak points','weakQuiz()')+'</section>')
@@ -140,7 +143,7 @@ function markPosition(){
 addEventListener('pagehide',()=>{markPosition();checkpoint()})
 document.addEventListener('visibilitychange',()=>{if(document.hidden){markPosition();checkpoint()}})
 async function diagnostics(){
- const status={version:VERSION,courses:library.length,invalid:0,storage:persist,offline:false,importFailed:!!account.importFailed}
+ const status={events:health.report(),version:VERSION,courses:library.length,invalid:0,storage:persist,offline:false,importFailed:!!account.importFailed}
  try{
  const s=await getVersion();status.offline=!!s.active&&await (await caches.open(metaKey+s.active)).match(baseURL+'checked')!==undefined
  const storage=await navigator.storage.estimate();status.freeMB=Math.floor((storage.quota-storage.usage)/1048576)

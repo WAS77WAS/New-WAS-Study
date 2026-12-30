@@ -20,20 +20,22 @@ function validate(p){
   check(t.length===3&&t.every(x=>typeof x==='string')&&Number.isInteger(p.files[i]))
   const f=p.files[i],n=p.pages[f];check(Number.isInteger(n)&&n>0&&n<=4000)
   for(let j=1;j<=n;j++)check(/^data:image\/(webp|jpeg|png);base64,[a-zA-Z0-9+/=]+$/.test(p.images[f+'-'+j]))
-  check(p.cards.some(c=>c.l===i+1&&c.rows.some(r=>r[1]!=='-')))
+  check(p.imports||p.cards.some(c=>c.l===i+1&&c.rows.some(r=>r[1]!=='-')))
  }
  for(const c of p.cards){
   check(typeof c.e==='string'&&typeof c.a==='string'&&Number.isInteger(c.l)&&p.titles[c.l-1]&&Number.isInteger(c.p)&&c.p>0&&c.p<=p.pages[p.files[c.l-1]]&&p.images[p.files[c.l-1]+'-'+c.p])
   for(const [v,k,a] of c.rows)check(typeof v==='string'&&typeof a==='string'&&typeof k==='string'&&k&&(k==='-'||lower(v).includes(lower(k))))
  }
+ verifyQuotes(p)
  build(p)
  check(!p.paired||p.paired.every(pair=>Array.isArray(pair)&&pair.every(id=>original.some(o=>o.row===id))))
 }
 function download(name,value){
  const a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(new Blob([JSON.stringify(value)],{type:'application/octet-stream'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
 }
-function backup(){if(!library.length)return toast(say('أضف مادة أولًا','Add a course first'));download('WAS-Study-'+today()+'.was',{schema:1,library,account})}
+async function backup(){if(!library.length)return toast(say('أضف مادة أولًا','Add a course first'));const data={schema:1,library,account:structuredClone(account),theme:appearance.mode};data.pdfs=await originalFiles(library);data.checksum=await hashText(JSON.stringify(data));download('WAS-Study-'+today()+'.was',data)}
 async function installPack(data){
+ if(Object.hasOwn(data,'checksum')){const {checksum,...body}=data;if(!await Atlas.verify(new TextEncoder().encode(JSON.stringify(body)),checksum))throw Error('checksum')}
  const packs=data.schema===1?data.library:[data]
  const current=course
  let accepted=false
@@ -44,14 +46,16 @@ async function installPack(data){
    const b=data.account
    if(!packs.some(p=>p.id===b?.current)||!b?.progress||!b.unlocked||Object.values(b.unlocked).some(x=>!Number.isFinite(x)))throw Error()
    for(const p of packs){
+    build(p)
     let s=b.progress[p.id]
     if(!s||(s.anchor!=null&&!Number.isInteger(s.anchor))||!Number.isInteger(s.last)||!p.titles[s.last]||!Array.isArray(s.history)||!Number.isFinite(s.time)||!['done','wrong','best','fixed','days','skills'].every(k=>s[k]&&typeof s[k]==='object'))throw Error()
     if(!['done','wrong','best','fixed','skills'].every(k=>Object.keys(s[k]).every(id=>/^\d+$/.test(id))))throw Error()
+    if(s.smart&&!validSession(s.smart,sourceBank()))throw Error('session')
     if(s.history.some(h=>!h||![h.score,h.date,h.total,h.percent].every(Number.isFinite))||Object.values(s.best).some(x=>!Number.isFinite(x)))throw Error()
     if(Object.keys(s.done).some(i=>!/^\d+$/.test(i)||!p.cards[i]))throw Error()
     if(Object.values(s.skills).some(x=>!x||x.wins<0||x.wins>2||![x.wins,x.hits,x.streak,x.errors].every(Number.isFinite)))throw Error()
    }
-   if(!confirm(say('استيراد النسخة ودمج التقدم؟ ستبقى بياناتك الحالية.','Import backup and merge progress? Existing data will be kept.')))return
+   if(!confirm(packs.map(p=>p.name+' · '+p.titles.length+' '+say('محاضرات','lectures')+' · '+p.cards.length+' '+say('بطاقات','cards')+' · '+b.progress[p.id].history.length+' '+say('محاولات','attempts')).join('\n')+'\n'+size(b.unlocked)+' '+say('إنجازات','awards')+'\n'+say('استيراد النسخة ودمج التقدم؟ ستبقى بياناتك الحالية.','Import backup and merge progress? Existing data will be kept.')))return
    for(const p of packs){
     const old=library.find(x=>x.id===p.id),incoming=b.progress[p.id],live=account.progress[p.id]
     if(!old||!live)continue
@@ -66,7 +70,7 @@ async function installPack(data){
     Object.assign(incoming.wrong,live.wrong)
     incoming.history=Array.from(new Map([...incoming.history,...live.history].map(x=>[x.date,x])).values()).sort((a,b)=>b.date-a.date)
     incoming.time=Math.max(incoming.time,live.time)
-    for(const k of ['year','semester','archived','plan','session'])if(live[k]!=null)incoming[k]=live[k]
+    for(const k of ['year','semester','archived','plan','session','smart','usage'])if(live[k]!=null)incoming[k]=live[k]
     if(preferLive){incoming.last=live.last;incoming.anchor=live.anchor}
    }
    if(JSON.stringify(b).length>3600000)throw Error('size')
@@ -79,12 +83,14 @@ async function installPack(data){
    try{localStorage.setItem(KEY,JSON.stringify(merged))}finally{if(before!==null)localStorage.setItem(KEY,before);else localStorage.removeItem(KEY)}
   }
   const stored=packs.filter(p=>!library.some(x=>x.id===p.id))
+  await queueStore('snapshots','last-restore',{account:structuredClone(account),theme:appearance.mode})
+  if(data.pdfs)await restoreOriginals(packs,data.pdfs)
   await storeCourses(stored)
   accepted=true
   if(data.schema===1){
    for(const p of packs)account.progress[p.id]=data.account.progress[p.id]
    for(const [id,stamp] of Object.entries(data.account.unlocked))account.unlocked[id]=Math.min(account.unlocked[id]??stamp,stamp)
-   if(!library.length){account.sound=!!data.account.sound;account.en=!!data.account.en}
+   if(!library.length){account.sound=!!data.account.sound;account.en=!!data.account.en;account.effectsOff=!!data.account.effectsOff;account.helpOff=!!data.account.helpOff;document.documentElement.lang=account.en?'en':'ar';document.documentElement.dir=account.en?'ltr':'rtl';if(['light','dark','system'].includes(data.theme))appearance.set(data.theme)}
   }
   library=library.concat(stored)
   for(const p of packs)stateFor(p)
@@ -130,10 +136,10 @@ async function loadPDF(input){
  }catch(e){if($('message'))$('message').textContent='تعذّر قراءة الملف أو أنه مضاف مسبقًا. '+e.message}
 }
 function stepPage(n){$('pg').value=Math.min(pdfDoc.numPages,Math.max(1,+$('pg').value+n));renderPDF()}
-async function raster(page){
+async function raster(page,intent="display"){
  const view=page.getViewport({scale:1}),viewport=page.getViewport({scale:Math.min(2,1650/Math.max(view.width,view.height))})
  const c=document.createElement('canvas');c.width=viewport.width;c.height=viewport.height
- await page.render({canvasContext:c.getContext('2d'),viewport}).promise
+ await page.render({intent,canvasContext:c.getContext('2d'),viewport}).promise
  return c
 }
 let extracted=''
@@ -191,9 +197,15 @@ function typeAnswer(){
 async function boot(){
  const db=await dbReady
  library=await new Promise((ok,no)=>{const r=db.transaction('courses').objectStore('courses').getAll();r.onsuccess=()=>ok(r.result);r.onerror=no})
+ await snapshot('pre-120').catch(()=>toast('Snapshot unavailable'))
+ const {language}=await import('./localization.mjs')
+ language(document.documentElement,account.en?'en':'ar')
  library.forEach(stateFor)
  if(library.length)openCourse(Math.max(0,library.findIndex(p=>p.id===account.current)),false)
  dashboard()
+ checkStorage()
+ paused=localStorage.nawaPause==='1'
+ queueStore('snapshots','report').then(saved=>{reportRows=saved||[];drain()}).catch(console.error)
  startUpdate()
 }
 boot().catch(e=>{toast('تعذر تحميل البيانات المحلية. تحقق من التخزين.');console.error(e)})
