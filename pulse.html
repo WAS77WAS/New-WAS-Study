@@ -2,31 +2,19 @@
 <meta name="theme-color" content="#110D1B"><title>Nawa | نواة — Pulse</title>
 <style>body{background:#110D1B;color:#F5F3FF;font:17px/1.8 system-ui;display:grid;place-items:center;min-height:95vh;margin:0}main{width:min(85%,480px);text-align:center}h1{color:#A78BFA}progress{accent-color:#A78BFA;width:85%}a{color:#DDD6FE}</style>
 <main><h1>Nawa | نواة</h1><p id="msg" role="status">نتحقق من ملفات نواة قبل فتحها…</p><progress id="bar"></progress><p>تبقى موادك وتقدّمك على جهازك.</p><a href="./">العودة إلى نواة</a></main>
-<script>
-const msg=document.getElementById('msg'),bar=document.getElementById('bar')
-const fail=()=>{bar.hidden=true;msg.textContent='لم يكتمل التحقق. أعد فتح هذا الرابط عند الاتصال. احتفظنا ببياناتك.'}
-async function openNawa(){
- const api=navigator.serviceWorker
- api.addEventListener('message',({data:d})=>{
+<script src="pulse.js?v=0.2.0"></script><script>
+const home=()=>location.replace('./')
+const timer=setTimeout(home,35000)
+async function launch(){
+ const manual=new URLSearchParams(location.search).get('mode')==='update'
+ if(!manual&&!await Pulse.automatic())return
+ navigator.serviceWorker.addEventListener('message',({data:d})=>{
   if(d?.type==='pulse-progress'){bar.max=d.total;bar.value=d.done}
  })
- const reg=await api.register('./sw.js',{updateViaCache:'none'})
- if(!reg.installing&&!reg.waiting)await reg.update()
- const worker=reg.installing||reg.waiting||reg.active
- if(!worker)throw Error()
- if(worker.state!=='activated')await new Promise((resolve,reject)=>{
-  const inspect=()=>{if(worker.state==='activated')resolve();if(worker.state==='redundant')reject(Error())}
-  worker.addEventListener('statechange',inspect);inspect()
- })
- const channel=new MessageChannel()
- const result=await new Promise((resolve,reject)=>{
-  const timeout=setTimeout(()=>reject(Error()),30000)
-  channel.port1.onmessage=e=>{clearTimeout(timeout);resolve(e.data)}
-  worker.postMessage({type:'pulse-open'},[channel.port2])
- })
- if(!result.ok)throw Error()
- msg.textContent='تم التحقق من نواة '+result.version
- location.replace('./')
+ const m=await Pulse.published(new URL('./',location.href))
+ const worker=await Pulse.prepare()
+ const active=await Pulse.request(worker,manual,true)
+ Pulse.log(active===m.version?'Verified · تم التحقق':'Deferred · مؤجل',m.version)
 }
-openNawa().catch(fail)
+launch().catch(()=>window.Pulse?.log('Launch check failed · تعذّر التحقق')).finally(home)
 </script></html>

@@ -94,7 +94,8 @@ async function installPack(data){
 }
 function pickPack(){
  const f=document.createElement('input');f.type='file';f.accept='.was,.json,application/json,application/octet-stream'
- f.onchange=async()=>{try{toast('جارٍ التحقق من الملف…');await installPack(JSON.parse(await f.files[0].text()))}catch{account.importFailed=true;dashboard();toast('تعذر الاستيراد. تأكد من الملف والمساحة المتاحة.')}}
+ f.oncancel=()=>{pending=false};pending=true
+ f.onchange=async()=>{try{toast('جارٍ التحقق من الملف…');await installPack(JSON.parse(await f.files[0].text()))}catch{account.importFailed=true;dashboard();toast('تعذر الاستيراد. تأكد من الملف والمساحة المتاحة.')}finally{pending=false}}
  f.click()
 }
 let pdfDoc,draft,renderID=0

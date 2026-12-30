@@ -34,6 +34,7 @@ function trophies(){
  return '<section class="medal tier'+t.tier+(t.date?'':' locked')+'"><div class="row between"><small>'+tiers[t.tier]+'</small>'+trophyIcon+'</div><h3>'+(secret?say('تروفي سرّي','Secret trophy'):t.name)+'</h3><p>'+(secret?'•••':t.goal)+'</p>'+(secret?'':bar(n,100))+'<div class="muted">'+(t.date?'✓ '+dateText(t.date):say('مقفل','Locked')+(secret?'':' · '+n+'%'))+'</div></section>'}).join('')+'</div>').join(''))
 }
 function dashboard(){
+ if(window.wasReady&&newest&&newest.version!==VERSION)setTimeout(()=>{if(pulseIdle())checkUpdates()},300)
  resetRoute();const {items,data,xp,rank,level,days,won}=summary(),d=data.find(x=>x.pack===course)
  const stat=(a,b)=>'<div><strong dir="ltr">'+a+'</strong><span>'+b+'</span></div>'
  const restore=action('استيراد مادة أو نسخة','Import course or backup','pickPack()','primary')
