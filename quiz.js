@@ -59,18 +59,22 @@ function toggleLight(b){
 function viewer(i,n){
  const f=chapterFile(i),total=pages[f],modal=$('viewer')
  n=Math.max(1,Math.min(total,n))
- modal.innerHTML='<div class="row between">'+btn('إغلاق ×','document.getElementById(&quot;viewer&quot;).close()')+'<b>صفحة '+n+' من '+total+'</b>'+btn(document.documentElement?.classList.contains('original')?'خفّض السطوع':'السطوع الأصلي','toggleLight(this)')+btn('تكبير / تصغير','document.getElementById(&quot;sheet&quot;).classList.toggle(&quot;zoom&quot;)')+'</div><div id="sheet"><img src="'+course.images[f+'-'+n]+'" alt="شريحة '+n+'" onclick="this.parentElement.classList.toggle(&quot;zoom&quot;)"></div><div class="row between">'+(n>1?btn('السابق','viewer('+i+','+(n-1)+')'):'<span></span>')+'<label>انتقل إلى <select onchange="viewer('+i+',+this.value)">'+Array.from({length:total},(_,j)=>'<option '+(j+1===n?'selected':'')+'>'+(j+1)+'</option>').join('')+'</select></label>'+(n<total?btn('التالي','viewer('+i+','+(n+1)+')','primary'):'<span></span>')+'</div>'
+ modal.innerHTML='<div class="row between">'+btn('إغلاق ×','document.getElementById(&quot;viewer&quot;).close()')+'<b>'+say('صفحة ','Page ')+n+say(' من ',' of ')+total+'</b>'+btn(document.documentElement?.classList.contains('original')?'خفّض السطوع':'السطوع الأصلي','toggleLight(this)')+btn('تكبير / تصغير','document.getElementById(&quot;sheet&quot;).classList.toggle(&quot;zoom&quot;)')+'</div><div id="sheet"><img src="'+course.images[f+'-'+n]+'" alt="شريحة '+n+'" onclick="this.parentElement.classList.toggle(&quot;zoom&quot;)"></div><div class="row between">'+(n>1?btn('السابق','viewer('+i+','+(n-1)+')'):'<span></span>')+'<label>انتقل إلى <select onchange="viewer('+i+',+this.value)">'+Array.from({length:total},(_,j)=>'<option '+(j+1===n?'selected':'')+'>'+(j+1)+'</option>').join('')+'</select></label>'+(n<total?btn('التالي','viewer('+i+','+(n+1)+')','primary'):'<span></span>')+'</div>'
  if(!modal.open)modal.showModal();localize()
  modal.onkeydown=e=>{if(e.target.tagName==='SELECT')return;if(e.key==='ArrowLeft'&&n<total)viewer(i,n+1);if(e.key==='ArrowRight'&&n>1)viewer(i,n-1)}
 }
 const btn=(t,f,s='')=>'<button class="'+s+'" onclick="'+f+'">'+t+'</button>',pair=(e,a,x='',show=true)=>'<div class="en '+x+'">'+e+'</div>'+(show?'<div class="ar">'+a+'</div>':''),bar=(n,m)=>'<div class="bar"><div style="width:'+100*n/m+'%"></div></div>',count=l=>l.c.filter(c=>S.done[c.id]).length,qs=i=>Q.filter(q=>q.c.l.i===i)
-function page(h,focus=false){save();$('app').innerHTML=(focus?'<div class="focus">':'<div>')+h+'</div><div class="foot">'+(persist?'يُحفظ تقدّمك في هذا المتصفح':'التخزين غير متاح • تقدّمك مؤقت')+' · أسئلة تدريبية مبنية على ملفات المقرر</div>';scrollTo(0,0);localize()}
+function page(h,focus=false){
+ save()
+ $('app').innerHTML=(focus?'<div class="focus">':'<div>')+h+'</div><div class="foot"><div id="help"></div><p>'+(persist?say('تقدّمك محفوظ في هذا المتصفح','Progress saved in this browser'):say('التخزين غير متاح','Storage unavailable'))+'</p><div dir="ltr">Nawa | نواة · Smart Learning Platform<br>Developed by WAS77WAS</div></div>'
+ scrollTo(0,0);localize()
+}
 function home(){
- resetRoute()
+ resetRoute('lesson')
  const i=S.last||0
  page('<div class="row between"><h1>'+esc(course.name)+'</h1>'+btn('لوحة التحكم','dashboard()')+'</div><section><div class="row">'+btn('تابع المذاكرة','lesson('+i+','+(S.anchor??-1)+')','primary')+btn('مراجعة سريعة','quick()')+btn('اختبار مخصص','setup()')+btn('محاكاة · '+L.reduce((n,l)=>n+Math.min(3,available(l.i,-1).length),0),'finalExam()')+btn('نقاط الضعف','weakQuiz()')+'</div></section><div class="tools"><h2>المحاضرات</h2><input type="search" placeholder="بحث / Search" oninput="cards(this.value)"></div><div id="grid" class="grid"></div>');cards('')
 }
-function cards(v){v=v.toLowerCase().trim();$('grid').innerHTML=L.map(l=>{let m=l.c.filter(c=>[c.e,c.a,...c.rows.flat()].join(' ').toLowerCase().includes(v)),all=(l.e+l.a+' '+(l.i+1)).toLowerCase().includes(v);if(!all&&!m.length)return '';return btn('<div class="row between" dir="ltr"><b class="chip">LECTURE '+String(l.i+1).padStart(2,'0')+'</b><span>↗</span></div><h3 dir="ltr">'+l.e+'</h3><span dir="rtl">'+l.a+'</span><div style="margin-top:auto">'+bar(count(l),l.c.length)+'<div class="muted" dir="rtl">'+count(l)+' من '+l.c.length+' بطاقة · '+(S.best[l.i]!=null?'أفضل نتيجة '+S.best[l.i]+'%':available(l.i,-1).length+' عبارة للتدريب')+'</div></div>'+(!all?'<small>'+m[0].e+'</small>':''),'lesson('+l.i+','+(v&&m.length?(m.find(c=>c.e.toLowerCase()===v||c.a===v)||m[0]).id:-1)+')','card')}).join('')||'ما لقينا نتيجة. جرّب كلمة أقصر.'}
+function cards(v){v=v.toLowerCase().trim();$('grid').innerHTML=L.map(l=>{let m=l.c.filter(c=>[c.e,c.a,...c.rows.flat()].join(' ').toLowerCase().includes(v)),all=(l.e+l.a+' '+(l.i+1)).toLowerCase().includes(v);if(!all&&!m.length)return '';return btn('<div class="row between" dir="ltr"><b class="chip">LECTURE '+String(l.i+1).padStart(2,'0')+'</b><span>↗</span></div><h3 dir="ltr">'+l.e+'</h3><span dir="rtl">'+l.a+'</span><div style="margin-top:auto">'+bar(count(l),l.c.length)+'<div class="muted" dir="auto">'+count(l)+say(' من ',' of ')+l.c.length+say(' بطاقة · ',' cards · ')+(S.best[l.i]!=null?say('أفضل نتيجة ','Best ')+S.best[l.i]+'%':available(l.i,-1).length+say(' عبارة للتدريب',' prompts'))+'</div></div>'+(!all?'<small>'+m[0].e+'</small>':''),'lesson('+l.i+','+(v&&m.length?(m.find(c=>c.e.toLowerCase()===v||c.a===v)||m[0]).id:-1)+')','card')}).join('')||'ما لقينا نتيجة. جرّب كلمة أقصر.'}
 
 const source=c=>btn('السلايد الأصلي · ص '+c.p,'viewer('+c.l.i+','+c.p+')','slidebutton')
 function cardInfo(c){return '<div class="facts">'+c.rows.map(([v,k,a],i)=>'<div class="fact"><b>'+(i+1)+'</b><div>'+pair(esc(v),esc(a))+'</div></div>').join('')+'</div>'+source(c)}
@@ -84,9 +88,9 @@ function block(c){
 }
 function quick(){resetRoute('quick');const a=L.map(l=>mix(l.c.filter(c=>byCard(c).length))[0]);page(btn('→ الرئيسية','home()')+'<h1>مراجعة سريعة</h1><p>بطاقة عشوائية من كل محاضرة</p>'+btn('اختبرني في هذه البطاقات','run(['+a.map(c=>mix(byCard(c))[0].id)+'].map(id=>Q[id]))','primary')+a.map(block).join(''),true)}
 
-function lesson(i,id=-1){resetRoute('lesson');if(i!==S.last)S.anchor=null;S.last=i;let l=L[i];page('<div class="row between">'+btn('→ المحاضرات','home()')+'<small dir="ltr">PDF '+l.d+'</small></div><section>'+pair(l.e,l.a,'term')+'<div class="tools">'+btn('تدريب متنوّع','lessonQuiz('+i+')','primary')+btn('خصّص الاختبار','setup('+i+')')+btn('بطاقات الحفظ','flash('+i+',0)')+btn('تصفّح السلايدات','viewer('+i+','+parseInt(l.d.split('•')[1])+')','slidebutton')+'</div></section>'+''+'<details class="source"><summary>كل صفحات الملف الأصلي، بما فيها الرسوم والجداول</summary><div class="tools">'+Array.from({length:pages[chapterFile(i)]},(_,n)=>btn(n+1,'viewer('+i+','+(n+1)+')')).join('')+'</div></details><select class="jump" aria-label="انتقل لبطاقة" onchange="if(this.value)document.getElementById(this.value).scrollIntoView()"><option value="">انتقل مباشرة إلى بطاقة…</option>'+l.c.map(c=>'<option value="c'+c.id+'">'+c.e+' · '+c.a+'</option>').join('')+'</select>'+l.c.map(block).join('')+btn(i<L.length-1?'المحاضرة التالية ←':'العودة للرئيسية',i<L.length-1?'lesson('+(i+1)+')':'home()','primary'),true);if(id>=0)$('c'+id).scrollIntoView()}
-function mark(id,b){if(S.done[id])delete S.done[id];else S.done[id]=1;b.textContent=S.done[id]?'✓ خلّصته':'خلّصته';b.classList.toggle('primary',!!S.done[id]);assess();save()}
-function flash(i,j){resetRoute('flash');let l=L[i],c=l.c[j];page(btn('→ الملخص','lesson('+i+')')+bar(j+1,l.c.length)+'<section class="flash">'+(j+1)+' / '+l.c.length+'<div class="en term">'+c.e+'</div><br>'+btn('اكشف التفاصيل','this.nextElementSibling.hidden=false;this.hidden=true')+'<div hidden><div class="ar">'+c.a+'</div>'+cardInfo(c)+'</div></section><div class="row between">'+(j?btn('السابق','flash('+i+','+(j-1)+')'):'')+btn(S.done[c.id]?'✓ خلّصته':'خلّصته','mark('+c.id+',this)')+btn(j+1<l.c.length?'التالي ←':'اختبرني',j+1<l.c.length?'flash('+i+','+(j+1)+')':'lessonQuiz('+i+')','primary')+'</div>',true)}
+function lesson(i,id=-1){resetRoute('lesson');if(i!==S.last)S.anchor=null;S.last=i;let l=L[i];page('<div class="row between">'+btn('→ المحاضرات','home()')+'<small dir="ltr">PDF '+l.d+'</small></div><section>'+pair(l.e,l.a,'term')+'<div class="tools">'+btn('تدريب متنوّع','lessonQuiz('+i+')','primary')+btn('خصّص الاختبار','setup('+i+')')+btn('بطاقات الحفظ','flash('+i+',0)')+btn('تصفّح السلايدات','viewer('+i+','+parseInt(l.d.split('•')[1])+')','slidebutton')+'</div></section>'+''+'<details class="source"><summary>كل صفحات الملف الأصلي، بما فيها الرسوم والجداول</summary><div class="tools">'+Array.from({length:pages[chapterFile(i)]},(_,n)=>btn(n+1,'viewer('+i+','+(n+1)+')')).join('')+'</div></details><select class="jump" aria-label="انتقل لبطاقة" onchange="if(this.value)document.getElementById(this.value).scrollIntoView()"><option value="">انتقل مباشرة إلى بطاقة…</option>'+l.c.map(c=>'<option value="c'+c.id+'">'+c.e+' · '+c.a+'</option>').join('')+'</select>'+l.c.map(block).join('')+btn(i<L.length-1?'المحاضرة التالية ←':'العودة للرئيسية',i<L.length-1?'lesson('+(i+1)+')':'home()','primary'),true);if(id>=0&&$('c'+id)){$('c'+id).scrollIntoView();S.anchor=id;save()}}
+function mark(id,b){if(S.done[id])delete S.done[id];else S.done[id]=1;b.textContent=S.done[id]?say('✓ خلّصته','✓ Done'):say('خلّصته','Done');b.classList.toggle('primary',!!S.done[id]);assess();save()}
+function flash(i,j){resetRoute('flash');S.last=i;S.anchor=L[i].c[j].id;let l=L[i],c=l.c[j];page(btn('→ الملخص','lesson('+i+')')+bar(j+1,l.c.length)+'<section class="flash">'+(j+1)+' / '+l.c.length+'<div class="en term">'+c.e+'</div><br>'+btn('اكشف التفاصيل','this.nextElementSibling.hidden=false;this.hidden=true')+'<div hidden><div class="ar">'+c.a+'</div>'+cardInfo(c)+'</div></section><div class="row between">'+(j?btn('السابق','flash('+i+','+(j-1)+')'):'')+btn(S.done[c.id]?'✓ خلّصته':'خلّصته','mark('+c.id+',this)')+btn(j+1<l.c.length?'التالي ←':'اختبرني',j+1<l.c.length?'flash('+i+','+(j+1)+')':'lessonQuiz('+i+')','primary')+'</div>',true)}
 function setup(only=-1){if(place==='lesson'||place==='flash')capture();else resetRoute();place='setup';page('<h2>اختبار مخصص</h2><section><div class="quizSetup"><div>نوع السؤال<select class="jump" id="styleQ" onchange="capacity()"><option value="-1">متنوّع</option>'+types.map((t,i)=>'<option value="'+i+'">'+t+'</option>').join('')+'</select></div><div>التصحيح<select id="timing" class="jump"><option value="practice">تدريب · بعد كل إجابة</option><option value="exam">محاكاة · بعد التسليم</option></select></div></div><p class="muted">في الصح والخطأ، حدّد هل يتطابق المقتطفان. في التوصيل، استخدم كل خيار مرة واحدة لتحصل على نقطة المجموعة.</p><br><div class="row">عدد الأسئلة <input id="num" type="number" min="1" value="20" style="width:100px">'+btn('تحديد الكل','selectAll(true)')+btn('إلغاء الكل','selectAll(false)')+btn('ابدأ الاختبار','custom()','primary')+'</div><p id="status" role="status"></p></section><div class="grid">'+L.map(l=>'<label><input type="checkbox" '+(only<0||only===l.i?'checked':'')+' value="'+l.i+'" onchange="capacity()"><div class="grow"><small>LECTURE '+(l.i+1)+'</small>'+pair(l.e,l.a)+'</div></label>').join('')+'</div>'+btn('ابدأ الاختبار','custom()','primary'));capacity()}
 const selected=()=>[...document.querySelectorAll('label input:checked')].map(b=>+b.value)
 function selectAll(s){document.querySelectorAll('label input').forEach(b=>b.checked=s);capacity()}
@@ -97,7 +101,7 @@ function capacity(){
  const m=selected().reduce((n,i)=>n+available(i,+$('styleQ').value).length,0)
  $('num').max=m
  if(+$('num').value>m&&m)$('num').value=m
- $('status').textContent='المتاح '+m+' سؤالًا • التوزيع بالتساوي قدر الإمكان'
+ $('status').textContent=say('المتاح '+m+' سؤالًا • التوزيع بالتساوي قدر الإمكان',m+' available questions • balanced across lectures')
 }
 function custom(){
  const n=+$('num').value,t=+$('styleQ').value
@@ -125,7 +129,7 @@ function lessonQuiz(i){run(sample(i,Math.min(15,available(i,-1).length)),i)}
 function finalExam(){run(L.flatMap(l=>sample(l.i,Math.min(3,available(l.i,-1).length))),-1,true)}
 function mistakes(){resetRoute('mistakes');
  const a=Object.keys(S.wrong).map(id=>Q[id]).filter(Boolean)
- page('<h2>أخطائي</h2><section>'+(a.length?'كل إجابة صحيحة تزيل السؤال من هذه القائمة. '+btn('راجع الأخطاء ('+a.length+')','run(Object.keys(S.wrong).map(id=>Q[id]))','primary'):'ما عندك أخطاء مسجلة. '+btn('اختبر نفسك','setup()'))+'</section>'+[...new Set(a.flatMap(q=>q.ids.map(id=>rows[id].c)))].map(block).join(''),true)
+ page('<h2>أخطائي</h2><section>'+(a.length?say('الإجابة الصحيحة دون تلميح تزيل السؤال من القائمة. ','Correct answers without hints remove mistakes. ')+btn(say('راجع الأخطاء (','Review mistakes (')+a.length+')','run(Object.keys(S.wrong).map(id=>Q[id]))','primary'):'ما عندك أخطاء مسجلة. '+btn('اختبر نفسك','setup()'))+'</section>'+[...new Set(a.flatMap(q=>q.ids.map(id=>rows[id].c)))].map(block).join(''),true)
 }
 const lower=w=>w.toLowerCase()
 function gapOptions(q){
@@ -159,6 +163,7 @@ function prepare(q){
 }
 let list,k,chapter,exam,round,miss,tr
 function run(a,i=-1,deferred=false){
+ if(S.session&&!confirm(say('سيحل التدريب الجديد محل جولتك المحفوظة. متابعة؟','Replace saved quiz?')))return
  if(!a.length)return;capture();place='quiz';list=mix(a);chapter=i;exam=deferred;round=list.map(prepare);miss=[];go(0)
 }
 function go(n){k=n;tr=false;draw()}
@@ -191,7 +196,7 @@ function heading(r){
 function choosePair(j,v){
  const r=round[k];if(r.locked)return
  if(v>=0){const taken=r.values.indexOf(v);if(taken>=0){r.values[taken]=-1;$('p'+taken).value='-1'}}
- r.values[j]=v;$('check').disabled=!complete(r)
+ r.values[j]=v;checkpoint();$('check').disabled=!complete(r)
 }
 function controls(r){
  const q=r.q
@@ -199,8 +204,9 @@ function controls(r){
  return r.opts.map((w,i)=>'<button aria-pressed="'+(r.pick===i)+'" class="choice '+(r.locked?(w===r.correct?'good':r.pick===i?'bad':''):r.pick===i?'chosen':'')+'" onclick="answer('+i+')" '+(r.locked?'disabled':'')+'>'+english('ABCD'[i]+'. '+w)+'</button>').join('')
 }
 function draw(){
+ checkpoint()
  const r=round[k],q=r.q,done=round.filter(complete).length
- let h='<div class="row between">'+btn('خروج','leave()')+'<b>السؤال '+(k+1)+' من '+list.length+'</b><small>'+(exam?'محاكاة':'تدريب')+' · '+done+' / '+list.length+'</small></div>'+bar(done,list.length)
+ let h='<div class="row between">'+btn('خروج','leave()')+'<b>السؤال '+(k+1)+' من '+list.length+'</b><small>'+(exam?say('محاكاة','Exam'):say('تدريب','Practice'))+' · '+done+' / '+list.length+'</small></div>'+bar(done,list.length)
  h+='<section>'+heading(r)
  if(!exam&&!r.locked)h+=btn(tr?'إخفاء الترجمة':'ترجمة النص الأصلي (قد تكشف الحل)','round[k].hint=true;tr=!tr;draw()')+(tr?q.ids.map(id=>'<div class="ar">'+esc(rows[id].a)+'</div>').join(''):'')
  h+=controls(r)
@@ -210,10 +216,10 @@ function draw(){
  if(exam)h+='<div class="row between">'+(k?btn('السابق','go(k-1)'):'')+btn('خريطة الأسئلة','overview()')+(k<list.length-1?btn('تخطَّ','go(k+1)'):'')+'</div>'
  page(h,true)
 }
-function leave(){if(confirm('الخروج من الجولة الحالية؟'))resume()}
+function leave(){checkpoint();resume();toast(say('حُفظت الجولة. تابعها من الرئيسية','Quiz saved. Resume from Home.'))}
 function answer(i){
  const r=round[k];if(r.locked)return
- r.pick=i
+ r.pick=i;checkpoint()
  if(exam){document.querySelectorAll('.choice').forEach((b,j)=>{b.classList.toggle('chosen',i===j);b.setAttribute('aria-pressed',i===j)});$('check').disabled=false}
  else advance()
 }
@@ -224,18 +230,18 @@ function record(r){
 }
 function advance(){
  const r=round[k];if(!complete(r))return
- if(!exam&&!r.locked){r.locked=true;record(r);draw();document.querySelector('.proof').scrollIntoView({block:'nearest'});return}
+ if(!exam&&!r.locked){r.locked=true;record(r);assess();draw();document.querySelector('.proof').scrollIntoView({block:'nearest'});return}
  if(k+1<list.length)go(k+1)
  else if(exam)overview()
  else result()
 }
 function overview(){
  const left=round.filter(r=>!complete(r)).length
- page('<h2>مراجعة الإجابات</h2><section><p>متبقي '+left+' · المعلّم بنجمة '+round.filter(r=>r.flag).length+'</p><div class="tools">'+round.map((r,i)=>btn((r.flag?'★ ':'')+(i+1)+(complete(r)?' ✓':''),'go('+i+')',complete(r)?'chosen':'')).join('')+'</div>'+btn('العودة للسؤال','go(k)')+' '+(left?btn('أول سؤال ناقص','go(round.findIndex(r=>!complete(r)))','primary'):btn('إنهاء وتصحيح الاختبار','result()','primary'))+'</section>',true)
+ page('<h2>مراجعة الإجابات</h2><section><p>'+say('متبقي ','Remaining ')+left+say(' · المعلّم بنجمة ',' · Flagged ')+round.filter(r=>r.flag).length+'</p><div class="tools">'+round.map((r,i)=>btn((r.flag?'★ ':'')+(i+1)+(complete(r)?' ✓':''),'go('+i+')',complete(r)?'chosen':'')).join('')+'</div>'+btn('العودة للسؤال','go(k)')+' '+(left?btn('أول سؤال ناقص','go(round.findIndex(r=>!complete(r)))','primary'):btn('إنهاء وتصحيح الاختبار','result()','primary'))+'</section>',true)
 }
 function result(){
  if(!round.every(complete))return overview()
- if(round.finished)return;round.finished=true;if(exam)round.forEach(record)
+ if(round.finished)return;round.finished=true;delete S.session;if(exam)round.forEach(record)
  miss=round.filter(r=>!right(r)).map(r=>r.q)
  const score=list.length-miss.length,n=Math.round(100*score/list.length)
  if(chapter>=0)S.best[chapter]=Math.max(n,S.best[chapter]||0)

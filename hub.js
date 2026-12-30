@@ -6,8 +6,8 @@ function toast(msg){
 }
 function save(){
  try{localStorage.setItem(KEY,JSON.stringify(account));persist=true}catch{persist=false;toast('تعذّر الحفظ. صدّر نسخة احتياطية.')}
- $('err').textContent=(account.en?'Mistakes':'أخطائي')+' ('+size(S?.wrong)+')'
- for(const id of ['err','course'])$(id).hidden=!course
+ $('err').textContent=(account.en?'Weak points':'نقاط الضعف')+' ('+size(S?.wrong)+')'
+ for(const id of ['err','course','practice'])$(id).hidden=!course
 }
 function stateFor(p){
  let old=p.groups.length>0?JSON.parse(localStorage.nawaSlides1||'{}'):{}
@@ -19,8 +19,8 @@ function openCourse(i,enter=true){
  if(enter)home()
 }
 function closeReport(){if($('report').open)$('report').close()}
-function resetRoute(route='dash'){closeReport();place=route;savedView=null}
-function capture(){
+function resetRoute(route='dash'){markPosition();closeReport();place=route;savedView=null}
+function capture(){markPosition();
  closeReport()
  if(!savedView){
   const candidate=document.activeElement?.closest('.study')||[...document.querySelectorAll('.study')].find(x=>x.getBoundingClientRect().bottom>60)
@@ -33,6 +33,7 @@ function resume(html){
   place=v.place
   if(place==='mistakes')mistakes()
   else $('app').replaceChildren(...v.nodes)
+  nav()
   scrollTo(0,v.candidate?.isConnected?scrollY+v.candidate.getBoundingClientRect().top-v.offset:v.y)
  }else dashboard()
  save()
@@ -42,6 +43,7 @@ function resume(html){
  }
 }
 function track(r){
+ account.lastLevel??=summary().level
  const ok=right(r),q=r.q
  if(ok&&S.wrong[q.id]&&!r.hint)S.fixed[q.id]=1
  for(const id of q.ids){
@@ -86,7 +88,7 @@ function metrics(pack){
   if(active.length&&active.every(x=>x?.wins===2&&x.streak>=2))l.mastered++
  })
  const done=lessons.reduce((n,l)=>n+l.done,0),mastered=lessons.reduce((n,l)=>n+l.mastered,0)
- return {pack,s,lessons,done,mastered,xp:earned,percent:Math.floor(100*done/pack.cards.length),chapters:lessons.filter(l=>l.total&&l.done===l.total).length}
+ return {pack,s,lessons,done,mastered,xp:earned,percent:Math.floor(1000*done/pack.cards.length)/10,chapters:lessons.filter(l=>l.total&&l.done===l.total).length}
 }
 const tiers=['Bronze · برونزي','Silver · فضي','Gold · ذهبي','Platinum · بلاتيني']
 function summary(){
@@ -116,30 +118,12 @@ function chime(){
  try{const a=new AudioContext(),o=a.createOscillator(),g=a.createGain();o.frequency.value=880;g.gain.value=.045;g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.26);o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+.27);o.onended=()=>a.close()}catch{}
 }
 function assess(){
- const fresh=summary().items.filter(x=>x.ok&&!x.date)
+ const {items,level}=summary(),up=level>(account.lastLevel??level);account.lastLevel=level
+ const fresh=items.filter(x=>x.ok&&!x.date)
  for(const t of fresh)account.unlocked[t.key]=Date.now()
- if(fresh.length){toast('🏆 '+fresh.map(t=>t.name).join(' · '));if(account.sound)chime()}
+ if(fresh.length||up){toast((up?'✦ '+say('المستوى ','Level ')+level+'　':'')+fresh.map(t=>'🏆 '+t.name).join(' · '));if(account.sound)chime()}
 }
 const dateText=t=>new Date(t).toLocaleString(account.en?'en-GB':'ar-SA-u-ca-gregory',{dateStyle:'short',timeStyle:'short'})
-function trophies(){
- resetRoute();const {items,won}=summary()
- page('<small>WAS77WAS / COLLECTION</small><h1 dir="ltr">WAS Study Trophies</h1><h2>'+won+' / '+items.length+' · '+Math.floor(won*100/items.length)+'%</h2>'+bar(won,items.length)+['all',...library.map(p=>p.id)].map(scope=>'<h2>'+(scope==='all'?'الحساب العام':esc(library.find(p=>p.id===scope).name))+'</h2><div class="grid">'+items.filter(t=>t.scope===scope).map(t=>'<section class="medal tier'+t.tier+(t.date?'':' locked')+'"><small>'+tiers[t.tier]+'</small><h3>'+(t.date?'🏆 ':'◇ ')+(t.hidden&&!t.date?'تروفي سرّي':t.name)+'</h3><p>'+(t.hidden&&!t.date?'???':t.goal)+'</p><div class="muted">'+(t.date?dateText(t.date):'مقفل')+'</div></section>').join('')+'</div>').join(''))
-}
-function dashboard(){
- resetRoute();const {items,data,xp,rank,next,level,days,won}=summary(),d=data.find(x=>x.pack===course)
- const stat=(a,b)=>'<div><strong>'+a+'</strong><span>'+b+'</span></div>'
- let h='<section class="banner"><small>WAS77WAS　 /　 NEW WAS STUDY　 V1.0</small><div class="row between"><div><h1>لوحة المذاكرة</h1><span dir="ltr">LV. '+level+'　 '+xp+' XP '+(next?' / '+next:'')+'</span></div><b class="rank">'+rank+'</b></div>'+bar(xp,next||xp||1)+'<div class="metrics">'+stat(won+'/'+items.length,'التروفيات')+stat(days,'أيام نشطة')+stat(Math.floor(data.reduce((n,d)=>n+d.s.time,0)/60),'دقائق نشطة')+stat(data.reduce((n,d)=>n+d.mastered,0),'دروس متقنة')+'</div></section>'
- h+='<div class="tools"><h2>موادي</h2>'+btn('استيراد مادة أو نسخة','pickPack()','primary')+btn('إضافة PDF','editor()')+'</div>'
- if(!library.length)h+='<section><h2>ابدأ بمادتك</h2><p>اختر ملف WAS من جهازك أو أنشئ دروسك من PDF. تبقى ملفاتك على هذا الجهاز.</p><p class="muted">Import a .was file or build a course from your own PDF. Files stay on this device.</p></section>'
- h+='<div class="grid">'+data.map((x,i)=>btn('<small>'+x.percent+'% · '+x.xp+' XP</small><h3>'+esc(x.pack.name)+'</h3>'+bar(x.done,x.pack.cards.length)+'<span>'+x.done+' / '+x.pack.cards.length+' بطاقة · '+x.chapters+' / '+x.lessons.length+' فصل</span>','openCourse('+i+')','card')).join('')+'</div>'
- if(d){
- h+='<section><div class="row between"><h2>'+esc(course.name)+'</h2>'+btn('تابع المذاكرة','lesson(S.last,S.anchor??-1)','primary')+btn('راجع نقاط ضعفي','weakQuiz()')+'</div><p class="muted">الإتقان يتطلب الإجابة الصحيحة دون تلميح عن كل نقطة في يومين مختلفين وإجابتين صحيحتين متتاليتين. ٥ XP لكل يوم من هذين اليومين فقط.</p>'
- const weak=d.lessons.map((x,i)=>({...x,i})).sort((a,b)=>b.weak-a.weak)
- h+='<h3>تحتاج مراجعة</h3><div class="tools">'+(weak.filter(x=>x.weak).map(x=>btn(esc(x.name)+' · '+x.weak,'lesson('+x.i+')')).join('')||'—')+'</div><h3>نقاط القوة</h3><div class="tools">'+(weak.filter(x=>x.attempts>=3&&x.good/x.attempts>=.8&&!x.weak).map(x=>btn(esc(x.name)+' · '+Math.round(100*x.good/x.attempts)+'%','lesson('+x.i+')')).join('')||'—')+'</div><details><summary>نتائج الاختبارات · '+S.history.length+'</summary>'+S.history.map(x=>'<p>'+dateText(x.date)+' · '+Number(x.score)+' / '+Number(x.total)+' · '+Number(x.percent)+'%</p>').join('')+'</details></section>'
- }
- h+='<section><h2>سجل الإنجازات</h2>'+items.filter(t=>t.date).sort((a,b)=>b.date-a.date).map(t=>'<p>'+t.name+' · '+dateText(t.date)+'</p>').join('')+btn('التروفيات','trophies()')+'</section>'
- page(h)
-}
 let lastInput=Date.now()
 for(const event of ['keydown','pointerdown','scroll','touchstart'])addEventListener(event,()=>{lastInput=Date.now()},{passive:true})
 setInterval(()=>{
@@ -151,10 +135,10 @@ setInterval(()=>{
  }
  save()
 },5000)
-const EN={
+const EN={'الرئيسية':'Home','المذاكرة':'Study','التدريب والاختبارات':'Practice','إنجازاتي':'Achievements','أخطائي':'Mistakes','إجابة صحيحة':'Correct','✓ إجابة صحيحة':'✓ Correct','راجع الإجابة':'Check the answer','العودة للسؤال':'Back to question','أول سؤال ناقص':'First unanswered','عدد الأسئلة':'Questions','تدريب':'Practice','محاكاة':'Exam','اختبرني':'Quiz me','→ الملخص':'Summary','→ الرئيسية':'Home','كل صفحات الملف الأصلي، بما فيها الرسوم والجداول':'All original pages, including diagrams and tables','انتقل مباشرة إلى بطاقة…':'Jump to card…','في الصح والخطأ، حدّد هل يتطابق المقتطفان. في التوصيل، استخدم كل خيار مرة واحدة لتحصل على نقطة المجموعة.':'For true or false, check whether excerpts match. In matching, use each option once.','ثبّت التطبيق':'Install app','الانطلاقة':'First answer','خطوات ثابتة':'Consistent practice','أسبوع من التعلّم':'Learning week','المثابرة':'Persistence','النخبة':'Elite','بلا أخطاء':'Perfect score','عودة موفّقة':'Comeback','من الغلاف للغلاف':'Cover to cover','أكمل أول بطاقة':'Complete the first card','أكمل كل بطاقات فصل':'Complete all cards in a chapter','أجب عن نفس النقطة في يومين مختلفين':'Recall the same fact on two different days','أكمل جميع بطاقات المادة':'Complete every card','أول إجابة صحيحة دون تلميح':'Answer correctly without a hint','ذاكر في ٣ أيام مختلفة':'Study on three days','اجمع ٧ أيام مذاكرة ولو متفرقة':'Study on seven days','احصل على بلاتيني في مادة وبلغ رتبة S':'Earn a course platinum and rank S',
 'لوحتي':'Dashboard','المادة':'Study','التروفيات':'Trophies','الإعدادات':'Settings','لوحة المذاكرة':'Study dashboard','موادي':'My courses','دقائق نشطة':'Active minutes','دروس متقنة':'Mastered lessons','أيام نشطة':'Study days','استيراد مادة أو نسخة':'Import course or backup','إضافة PDF':'Add PDF','ابدأ بمادتك':'Get started','تابع المذاكرة':'Resume','راجع نقاط ضعفي':'Review weak points','تحتاج مراجعة':'Needs review','نقاط القوة':'Strengths','سجل الإنجازات':'Achievements','اختبار مخصص':'Custom quiz','المحاضرات':'Lectures','تدريب متنوّع':'Mixed practice','خصّص الاختبار':'Customize quiz','بطاقات الحفظ':'Flashcards','تصفّح السلايدات':'Browse slides','المحاضرة التالية ←':'Next lecture','العودة للرئيسية':'Home','→ المحاضرات':'Lectures','مراجعة سريعة':'Quick review','نقاط الضعف':'Weak points','لوحة التحكم':'Dashboard','تثبيت التطبيق':'Install app','تصدير نسخة احتياطية':'Export backup','استعادة نسخة':'Restore backup','تعطيل الصوت':'Mute sound','تشغيل الصوت':'Enable sound','التحقق من التحديثات':'Check for updates','تنزيل وتثبيت':'Download & install','استعادة الإصدار السابق':'Restore previous version','إغلاق ×':'Close ×','تكبير / تصغير':'Zoom','السابق':'Previous','التالي':'Next','التالي ←':'Next','خروج':'Exit','النتيجة':'Results','مراجعة الإجابات':'Review answers','إنهاء وتصحيح الاختبار':'Submit & grade','ابدأ الاختبار':'Start quiz','تحديد الكل':'Select all','إلغاء الكل':'Clear selection','متنوّع':'Mixed','اختر المصطلح':'Choose term','اختر الوصف':'Choose description','توصيل':'Match','صح أو خطأ للمطابقة':'True or false','أكمل العبارة':'Fill in the blank','خلّصته':'Done','✓ خلّصته':'✓ Done','تخطَّ':'Skip','خريطة الأسئلة':'Question map','تدريب · بعد كل إجابة':'Practice · immediate feedback','محاكاة · بعد التسليم':'Exam · grade at the end','نوع السؤال':'Question type','التصحيح':'Grading','كشف الترجمة (قد توضح الحل)':'Show translation','ترجمة النص الأصلي (قد تكشف الحل)':'Show translation (may reveal answer)','إخفاء الترجمة':'Hide translation','تحقّق':'Check','متابعة المذاكرة ×':'Resume ×','متابعة المذاكرة':'Resume','أعد الجولة':'Retry','نتيجة الجولة':'Results','تدرّب على أخطائك':'Retry mistakes','راجع إجاباتك':'Review your answers','اعتماد البطاقة':'Approve card','حفظ المادة دون إنترنت':'Save offline','إضافة مادة من PDF':'Create course from PDF','طابقت النص والترجمة مع السلايد':'I checked the excerpt and translation against the slide','مقفل':'Locked','تروفي سرّي':'Secret trophy','الحساب العام':'Account','تثبيت المعلومة':'Retention','البداية':'First step','إتقان المادة':'Mastery','فصل كامل':'Chapter complete','كشف التفاصيل':'Reveal','اكشف التفاصيل':'Reveal','ارجع للبطاقة':'View card'
 }
-function localize(){
+function localize(){nav();showHelp();
  if(!account.en)return
  document.documentElement.lang='en';document.documentElement.dir='ltr'
  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT)
@@ -163,6 +147,9 @@ function localize(){
   if(n.parentElement.closest('.ar,.en,script,textarea'))continue
   const s=n.nodeValue.trim()
   if(Object.hasOwn(EN,s))n.nodeValue=EN[s]
+  else if(s.startsWith('أتم اختبارًا كامل الدرجة'))n.nodeValue='Score 100% without hints on at least '+s.match(/\d+/)[0]+' questions'
+  else if(s.includes('إجابة صحيحة')&&s.includes(' من '))n.nodeValue=s.replace(' من ',' of ').replace('إجابة صحيحة','correct')
+  else if(s.includes('السؤال ')&&n.parentElement.tagName==='SUMMARY')n.nodeValue=s.replace('السؤال','Question').split(' · ').map(x=>EN[x]||x).join(' · ')
   else if(/^(درّبني|محاكاة|السلايد الأصلي|نتائج الاختبارات|السؤال) /.test(s))n.nodeValue=s.replace('درّبني','Practice').replace('محاكاة','Exam').replace('السلايد الأصلي · ص','Slide').replace('نتائج الاختبارات','Results').replace('السؤال','Question').replace(' من ',' of ')
  }
 }

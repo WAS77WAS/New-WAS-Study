@@ -1,6 +1,8 @@
-# New WAS Study
-Offline-first study workspace • WAS77WAS
+# Nawa | نواة
+Smart Learning Platform • Developed by WAS77WAS
 
-This repository contains the application interface only. Import your own course package or PDF on your device. Progress and files stay in your browser. Keep a private backup.
+[Open Nawa](https://was77was.github.io/New-WAS-Study/)
 
-PDF.js is included under the Apache License in vendor/LICENSE.txt.
+This repository is the public delivery shell only. Never commit study material, personal exports, reports or credentials here. Import a private WAS export or choose PDFs locally. For PowerPoint, export to PDF first. Progress stays in browser storage. Use Settings to export before clearing data or switching devices.
+
+Pulse checks for updates on launch. Open Settings to install an update after studying. The previous verified shell can be restored without replacing course data. The hosting origin and its deployment permissions are part of the trust boundary. PDF.js is included under the Apache License in vendor/LICENSE.txt.
