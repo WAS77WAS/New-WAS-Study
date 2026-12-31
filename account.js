@@ -3,14 +3,35 @@
 const studyCloud=(()=>{
  const active=location.hostname!=='was77was.github.io'&&
   (location.protocol==='https:'||location.hostname==='127.0.0.1')&&document.querySelector('meta[name="was-account"]')?.content==='study'
- const key='nawa.owner.v1',lock='nawa.lock.v1',dirty='nawa.pending.v1'
+ const key='nawa.owner.v1',lock='nawa.lock.v1',dirty='nawa.pending.v1'+profileSuffix,consent='nawa.consent.v1'+profileSuffix
+ const official='https://nawa-account-pilot.was77was.workers.dev/'
+ let menu,received=0,total=0,limit=104857600
+ function login(){location.assign(active?'/account/login':official)}
+ function manage(){if(!running&&!pending)settings();else toast(say('أكمل النشاط أولًا','Finish this activity first'))}
+ async function change(){
+  if(busy||pending||running)return status('busy')
+  if(library.length)await recoveryPoint('switch')
+  sessionStorage.setItem('nawa.switch','yes')
+  location.assign('/account/login?switch=1')
+ }
+ function mount(){
+  const node=$('identityMenu')
+  menu=AtlasAccount(node,{en:account.en,profile:me,login,actions:[
+   ['إدارة الحساب والخصوصية','Account & privacy',manage],
+   ['تبديل الحساب','Switch account',change],['إضافة حساب Google','Add a Google account',change],
+   ['مزامنة الآن','Sync now',()=>client?runner.start(0):manage()],
+   ['إدارة الأجهزة والجلسات','Devices & sessions',()=>{manage();$('accountActions')?.querySelector('[data-sessions]')?.click()}],
+   ['النسخ الاحتياطي والاسترجاع','Backup & recovery',manage],
+   ['تسجيل الخروج','Sign out',()=>{manage();$('accountActions')?.querySelector('[data-logout]')?.click()}]
+  ]})
+ }
  let me,runner,client,state='local',generation=0,busy=false,used=0,last=0,waiting=false
  function status(code){
   state=code
   const label=$('accountState')
-  if(!label)return
+
   const labels={
-   local:['تم الحفظ على الجهاز فقط','Local only'],synced:['تمت المزامنة','Synced'],syncing:['جارٍ المزامنة','Syncing'],
+   held:['رفع الملفات متوقف بموافقتك. راجع الحساب للاستئناف.','Uploads paused. Review in Account.'],local:['تم الحفظ على الجهاز فقط','Local only'],synced:['تمت المزامنة','Synced'],syncing:['جارٍ المزامنة','Syncing'],
    offline:['لا يوجد اتصال. تبقى التغييرات على الجهاز.','Offline. Changes stay on device.'],
    pending:['تغييرات تنتظر المزامنة. سنعيد المحاولة.','Pending changes. Retrying automatically.'],
    login:['سجّل الدخول بحساب Google المرتبط','Sign in with the linked Google account'],
@@ -20,7 +41,14 @@ const studyCloud=(()=>{
    rollback:['الإصدار السحابي أقدم. توقفت المزامنة.','Older cloud revision. Sync paused.'],
    restored:['استُعيدت البيانات','Restored'],busy:['ستُستأنف المزامنة عند العودة للرئيسية','Sync will resume on the dashboard']
   }
-  label.textContent=say(...(labels[code]||labels.pending))+(me?' · '+me.email:'')+(last?' · '+say('آخر مزامنة ','Last sync ')+new Date(last).toLocaleString():'')+(client?' · '+(used/1048576).toFixed(1)+' / 100 MiB':'')
+  const short=say(...(labels[code]||labels.pending))
+  const progress=code==='syncing'&&total?' · '+received+' / '+total:''
+  const detail=short+progress+(me?' · '+me.email:'')+(last?' · '+say('آخر مزامنة ','Last sync ')+new Date(last).toLocaleString():'')+(client?' · '+(used/1048576).toFixed(1)+' / '+(limit/1048576).toFixed(0)+' MiB':'')
+  if(label)label.textContent=detail
+  if(active){
+   menu?.update(short+progress,detail)
+   $('identityNotice').textContent=code==='syncing'&&!library.length?say('استعادة موادك تلقائيًا، أبقِ الصفحة مفتوحة','Restoring your courses. Keep this window open.'):['conflict','quota','integrity','pending','login'].includes(code)?short:''
+  }
  }
  async function api(route,method='GET',data){
   const r=await fetch('/account/'+route,{method,cache:'no-store',credentials:'same-origin',redirect:'error',signal:AbortSignal.timeout(20000),
@@ -31,7 +59,7 @@ const studyCloud=(()=>{
   if(method==='HEAD')return true
   return route.startsWith('part/')&&method==='GET'?new Uint8Array(await r.arrayBuffer()):r.json()
  }
- const remote={head:async()=>{const h=await api('head');used=h.used;return h},has:id=>api('part/'+id,'HEAD'),put:(id,v)=>api('part/'+id,'PUT',v),get:id=>api('part/'+id),commit:(rev,index)=>api('commit','POST',{rev,index})}
+ const remote={head:async()=>{const h=await api('head');used=h.used;limit=h.limit||limit;received=0;total=Object.values(h.index).flat().length;return h},has:id=>api('part/'+id,'HEAD'),put:(id,v)=>api('part/'+id,'PUT',v),get:async id=>{const part=await api('part/'+id);received++;if(received%4===0)status('syncing');return part},commit:(rev,index)=>api('commit','POST',{rev,index})}
  const store={get:k=>queueStore('snapshots',k),put:(k,v)=>queueStore('snapshots',k,v)}
  function resolve(path,b,l,r){
   if(path[0]==='account'&&path[1]==='unlocked'&&path.length===3&&Number.isFinite(l)&&Number.isFinite(r))return Math.min(l,r)
@@ -77,12 +105,25 @@ const studyCloud=(()=>{
    const marker='nawa-inflight:'+me.user
    const previous=await store.get(marker)
    waiting=!!previous&&previous.rev!==(prior?.rev||0)
-   if(!waiting&&prior?.last&&!prior.dirty&&!localStorage[dirty]&&library.length){
+   if(!waiting&&prior?.last&&!prior.dirty&&library.length&&await store.get('nawa-sync-stamp:'+me.user)===await hashText(stamp)){
     const head=await remote.head()
-    if(head.rev===prior.rev){last=Date.now();return {status:'synced'}}
+    if(head.rev===prior.rev){last=Date.now();localStorage.removeItem(dirty);return {status:'synced'}}
+   }
+   if(library.length&&!waiting){
+    const additions=library.filter(p=>!prior?.local?.['course:'+p.id])
+    if(additions.length){
+     const signature=await hashText(JSON.stringify(additions.map(p=>[p.id,sourceList(p).map(x=>x.hash)])))
+     const approval='nawa.files.'+me.user+'.'+signature
+     if(localStorage[approval]!=='allow'){
+      if(localStorage[approval]==='hold'||!confirm(say('مزامنة المواد الجديدة وملفاتها مع حسابك؟ سيبقى الحفظ محليًا إذا رفضت.','Sync new courses and their files to your account? Decline to keep changes local.')+' '+additions.length)){
+       localStorage[approval]='hold';status('held');buttons();return {status:'held'}
+      }
+      localStorage[approval]='allow'
+     }
+    }
    }
    const data=await records()
-   if(!idle()||generation!==start||current()!==stamp)throw Error('pending')
+   if(!idle()||generation!==start||current()!==stamp||me.user!==localStorage[key]||localStorage[lock])throw Error('pending')
    if(!library.length&&prior?.rev&&!waiting)throw Error('conflict')
    if(waiting){
     const expected=await store.get('nawa-sync-stamp:'+me.user)
@@ -97,10 +138,13 @@ const studyCloud=(()=>{
    if(!idle()||generation!==start||current()!==stamp)throw Error('conflict')
    const different=Object.keys(result.value).length!==Object.keys(data).length||Object.keys(data).some(k=>JSON.stringify(data[k])!==JSON.stringify(result.value[k]))
    if(different){
+    if(!result.value.account)throw Error('integrity')
     if(library.length&&!await queueStore('snapshots','pre-cloud-restore'))await queueStore('snapshots','pre-cloud-restore',await recoveryPoint('before-sync'))
-    if(!idle()||generation!==start||current()!==stamp)throw Error('conflict')
+    if(!idle()||generation!==start||current()!==stamp||me.user!==localStorage[key]||localStorage[lock])throw Error('conflict')
     await apply(result.value)
    }
+   if(!different&&(generation!==start||current()!==stamp))throw Error('pending')
+   await store.put('nawa-sync-stamp:'+me.user,await hashText(current()))
    await store.put(marker,false)
    waiting=false;last=Date.now();localStorage.removeItem(dirty)
    return {status:different?'restored':'synced'}
@@ -110,7 +154,7 @@ const studyCloud=(()=>{
   const {engine,schedule}=await import('./sync.mjs')
   client=engine({app:'study',user:me.user,store,remote,resolve})
   last=(await client.state())?.last||0
-  runner=schedule(cycle,status)
+  runner=schedule(cycle,status);buttons()
  }
  function buttons(){
   const area=$('accountActions')
@@ -120,7 +164,7 @@ const studyCloud=(()=>{
    const b=document.createElement('button')
    b.textContent=say(ar,en)
    b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){status(e.message)}finally{b.disabled=false}}
-   area.append(b)
+   area.append(b);return b
   }
   if(!me||state==='login')add('تسجيل الدخول عبر Google','Sign in with Google',()=>location.assign('/account/login'))
   else{
@@ -129,11 +173,14 @@ const studyCloud=(()=>{
     if(library.length)await recoveryPoint('before-link')
     await api('grant','POST',{consent:true})
     localStorage[key]=me.user
-    localStorage['nawa.consent.v1']=me.user
+    localStorage[consent]=me.user
     await start();buttons()
    })
    else{
-    add('مزامنة الآن','Sync now',()=>runner.start(0))
+    add('مزامنة الآن','Sync now',()=>{
+     for(const k of Object.keys(localStorage))if(k.startsWith('nawa.files.'+me.user+'.')&&localStorage[k]==='hold')localStorage.removeItem(k)
+     runner.start(0)
+    })
     if(state==='conflict')for(const side of ['local','cloud']){
      add(side==='local'?'اختيار نسخة الجهاز':'اختيار النسخة السحابية',side==='local'?'Choose local version':'Choose cloud version',async()=>{
       if(!idle()||busy)return
@@ -156,6 +203,9 @@ const studyCloud=(()=>{
     add('الجلسات المرتبطة','Sessions',async()=>{
      const sessions=await api('sessions')
      buttons()
+     const heading=document.createElement('p')
+     heading.textContent=say('عدد الجلسات النشطة، بما فيها هذا الجهاز ','Active sessions including this device ')+sessions.length
+     area.append(heading)
      for(const entry of sessions)if(entry.id!==me.session){
       const expiry=new Date(entry.expires).toLocaleDateString()
       add('إنهاء جلسة تنتهي في '+expiry,'Revoke session expiring '+expiry,async()=>{
@@ -163,7 +213,7 @@ const studyCloud=(()=>{
        buttons()
       })
      }
-    })
+    }).dataset.sessions='1'
    }
    add('تسجيل الخروج','Sign out',async()=>{
     if(busy||running||pending)return status('busy')
@@ -171,29 +221,52 @@ const studyCloud=(()=>{
     if(library.length)await recoveryPoint('logout')
     runner?.stop();localStorage[lock]=me.session||'1'
     try{await api('logout','POST',{})}finally{location.reload()}
-   })
+   }).dataset.logout='1'
+   if(typeof receiveNawa==='function'&&!busy)add('نقل نسخة محلية قديمة','Transfer a local checkpoint',()=>receiveNawa(me.user))
   }
   status(state)
  }
  async function authorize(){
-  if(!active)return true
+  if(!active){
+   mount()
+   $('identityNotice').textContent=say('النسخة المحلية السابقة · بياناتك باقية هنا. افتح نواة الرسمية للدخول والمزامنة.','Previous local edition · Data stays here. Open official Nawa for account sync.')
+   const recovery=document.createElement('a')
+   recovery.href='./rescue.html';recovery.textContent=say(' • حفظ نسخة للنقل',' • Save a transfer copy')
+   $('identityNotice').append(recovery)
+   return true
+  }
   try{
    me=await api('me')
-   if(me.app!=='study'||!me.user||(localStorage[key]&&me.user!==localStorage[key])){localStorage[lock]='1';throw Error('identity')}
+   if(me.app!=='study'||!me.user||!me.session)throw Error('identity')
+   const switching=sessionStorage.getItem('nawa.switch')==='yes'
+   sessionStorage.removeItem('nawa.switch')
+   if(!localStorage['nawa.primary'])localStorage['nawa.primary']=localStorage[key]||me.user
+   if(localStorage[key]&&me.user!==localStorage[key]){
+    if(!switching)throw Error('identity')
+    localStorage[key]=me.user;location.reload();return false
+   }
    if(me.session&&localStorage[lock]===me.session)throw Error('login')
    if(!localStorage[key])localStorage[key]=me.user
-   localStorage.removeItem(lock)
+   localStorage.removeItem(lock);mount();status('syncing')
    return true
   }catch(e){
-   if(e.name==='TypeError'&&!navigator.onLine&&localStorage[key]&&!localStorage[lock])return true
-   $('app').innerHTML='<section><h1>WAS Account</h1><p>'+say('استخدم حساب Google المرتبط ببيانات هذا الجهاز.','Use the Google account linked to this device.')+'</p><a href="/account/login">Google</a></section>'
+   me=null
+   if((e.name==='TypeError'||e.name==='TimeoutError')&&!navigator.onLine&&localStorage[key]&&!localStorage[lock]){menu=AtlasAccount($('identityMenu'),{en:account.en,profile:{name:'WAS'},actions:[['الإعدادات','Settings',manage]]});return true}
+   $('app').innerHTML='<section><h1>WAS Account</h1><p>'+say('استخدم حساب Google المرتبط ببيانات هذا الجهاز.','Use the Google account linked to this device.')+'</p><a href="/account/login" class="primary" style="display:inline-block;padding:14px;border-radius:12px">Google · تسجيل الدخول · Sign in</a></section>'
    return false
   }
  }
  async function bootCloud(){
   if(!active)return
-  if(me?.granted&&me.user===localStorage[key]&&localStorage['nawa.consent.v1']===me.user)await start()
-  else status(me?'local':'offline')
+  if(!me)return status('offline')
+  if(library.length&&localStorage[consent]!==me.user){
+   status('local')
+   $('identityNotice').textContent=say('مكتبة محلية بانتظار موافقتك على ربطها. افتح إدارة الحساب.','Local study data needs consent. Open Account & privacy.')
+   return
+  }
+  if(!me.granted)await api('grant','POST',{consent:true})
+  localStorage[consent]=me.user
+  if(!client)await start()
  }
  addEventListener('online',()=>{if(active&&!me&&!localStorage[lock])authorize().then(ok=>ok&&bootCloud()).catch(()=>status('pending'))})
  addEventListener('storage',e=>{if(active&&[key,lock].includes(e.key))location.reload()})

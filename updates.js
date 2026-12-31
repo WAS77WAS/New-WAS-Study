@@ -1,4 +1,4 @@
-const VERSION='1.2.1',baseURL=new URL('./',location.href).href,metaKey='was-center:'+baseURL
+const VERSION='1.3.0',baseURL=new URL('./',location.href).href,metaKey='was-center:'+baseURL
 let newest=null,updateBusy=false,installEvent,updateStatus='',pending=false
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e})
 async function installApp(){
@@ -35,7 +35,7 @@ async function showPulse(){
   if(auto)checkUpdates()
  }
 }
-function pulseIdle(){return !running&&place==='dash'&&!document.hidden&&!document.querySelector('dialog[open],input:focus,textarea:focus')&&!pending}
+function pulseIdle(){return !running&&place==='dash'&&!document.hidden&&!document.querySelector('dialog[open],input:focus,textarea:focus')&&!$('identityMenu')?.shadowRoot?.querySelector('dialog[open]')&&!pending}
 let refreshing=false
 async function checkUpdates(manual=false){
  if(studyCloud.busy||updateBusy||refreshing)return

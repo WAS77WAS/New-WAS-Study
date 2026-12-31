@@ -1,5 +1,5 @@
 const dbReady=new Promise((resolve,reject)=>{
- const r=indexedDB.open('WASStudyV1',1)
+ const r=indexedDB.open('WASStudyV1'+profileSuffix,1)
  r.onupgradeneeded=()=>r.result.createObjectStore('courses',{keyPath:'id'})
  r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)
 })
@@ -110,7 +110,7 @@ async function installPack(data,fromSync=false){
 function pickPack(){
  const f=document.createElement('input');f.type='file';f.accept='.was,.json,application/json,application/octet-stream'
  f.oncancel=()=>{pending=false};pending=true
- f.onchange=async()=>{try{toast('جارٍ التحقق من الملف…');await installPack(JSON.parse(await f.files[0].text()))}catch{account.importFailed=true;dashboard();toast('تعذر الاستيراد. تأكد من الملف والمساحة المتاحة.')}finally{pending=false}}
+ f.onchange=async()=>{try{toast('جارٍ التحقق من الملف…');await installPack(JSON.parse(await f.files[0].text()))}catch{account.importFailed=true;dashboard();toast('تعذر الاستيراد. تأكد من الملف والمساحة المتاحة.')}finally{pending=false;globalThis.nawaChanged?.()}}
  f.click()
 }
 let pdfDoc,draft,renderID=0
@@ -205,7 +205,9 @@ function typeAnswer(){
  if(exam)draw()
 }
 async function boot(){
- if(!await studyCloud.authorize())return
+ if(!await studyCloud.authorize()){startUpdate();return}
+ const bar=document.querySelector('header')
+ bar.hidden=false;bar.inert=false;bar.style.removeProperty('display')
  const db=await dbReady
  library=await new Promise((ok,no)=>{const r=db.transaction('courses').objectStore('courses').getAll();r.onsuccess=()=>ok(r.result);r.onerror=no})
  if(await beforeUpgrade()===false)return
