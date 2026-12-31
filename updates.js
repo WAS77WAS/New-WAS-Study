@@ -1,4 +1,4 @@
-const VERSION='1.3.0',baseURL=new URL('./',location.href).href,metaKey='was-center:'+baseURL
+const VERSION='1.3.1',baseURL=new URL('./',location.href).href,metaKey='was-center:'+baseURL
 let newest=null,updateBusy=false,installEvent,updateStatus='',pending=false
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e})
 async function installApp(){
