@@ -43,11 +43,12 @@ const studyCloud=(()=>{
   }
   const short=say(...(labels[code]||labels.pending))
   const progress=code==='syncing'&&total?' · '+received+' / '+total:''
-  const detail=short+progress+(me?' · '+me.email:'')+(last?' · '+say('آخر مزامنة ','Last sync ')+new Date(last).toLocaleString():'')+(client?' · '+(used/1048576).toFixed(1)+' / '+(limit/1048576).toFixed(0)+' MiB':'')
+  const warning=used>=limit*.9?say('مساحة السحابة قاربت الامتلاء. صدّر نسخة احتياطية.','Cloud storage nearly full. Export a backup.'):''
+  const detail=short+progress+(warning?' · '+warning:'')+(me?' · '+me.email:'')+(last?' · '+say('آخر مزامنة ','Last sync ')+new Date(last).toLocaleString():'')+(client?' · '+(used/1048576).toFixed(1)+' / '+(limit/1048576).toFixed(0)+' MiB':'')
   if(label)label.textContent=detail
   if(active){
    menu?.update(short+progress,detail)
-   $('identityNotice').textContent=code==='syncing'&&!library.length?say('استعادة موادك تلقائيًا، أبقِ الصفحة مفتوحة','Restoring your courses. Keep this window open.'):['conflict','quota','integrity','pending','login'].includes(code)?short:''
+   $('identityNotice').textContent=code==='syncing'&&!library.length?say('استعادة موادك تلقائيًا، أبقِ الصفحة مفتوحة','Restoring your courses. Keep this window open.'):['conflict','quota','integrity','pending','login','rollback','held'].includes(code)?short:warning
   }
  }
  async function api(route,method='GET',data){
@@ -101,13 +102,21 @@ const studyCloud=(()=>{
   const stamp=current(),start=generation
   try{
    if(me.user!==localStorage[key]||localStorage[lock])throw Error('login')
+   // Keep first authorization inside the retry scheduler, including interrupted first launches.
+   if(!me.granted){
+    if(localStorage[consent]!==me.user)throw Error('login')
+    await api('grant','POST',{consent:true})
+    me.granted=true
+   }
    const prior=await client.state()
    const marker='nawa-inflight:'+me.user
    const previous=await store.get(marker)
    waiting=!!previous&&previous.rev!==(prior?.rev||0)
    if(!waiting&&prior?.last&&!prior.dirty&&library.length&&await store.get('nawa-sync-stamp:'+me.user)===await hashText(stamp)){
     const head=await remote.head()
-    if(head.rev===prior.rev){last=Date.now();localStorage.removeItem(dirty);return {status:'synced'}}
+    if(head.rev===prior.rev){
+     if(generation!==start||current()!==stamp||me.user!==localStorage[key]||localStorage[lock])throw Error('pending')
+     last=Date.now();localStorage.removeItem(dirty);return {status:'synced'}}
    }
    if(library.length&&!waiting){
     const additions=library.filter(p=>!prior?.local?.['course:'+p.id])
@@ -171,7 +180,6 @@ const studyCloud=(()=>{
    if(!client)add('ربط هذا الجهاز ومزامنة دراستي','Link device and sync my studies',async()=>{
     if(!confirm(say('رفع المواد وملفاتها والتقدم إلى الحساب التالي؟','Upload courses, files and progress to this account?')+' '+me.email))return
     if(library.length)await recoveryPoint('before-link')
-    await api('grant','POST',{consent:true})
     localStorage[key]=me.user
     localStorage[consent]=me.user
     await start();buttons()
@@ -264,10 +272,12 @@ const studyCloud=(()=>{
    $('identityNotice').textContent=say('مكتبة محلية بانتظار موافقتك على ربطها. افتح إدارة الحساب.','Local study data needs consent. Open Account & privacy.')
    return
   }
-  if(!me.granted)await api('grant','POST',{consent:true})
   localStorage[consent]=me.user
   if(!client)await start()
  }
+ document.addEventListener('visibilitychange',()=>{
+  if(active&&runner&&!document.hidden&&navigator.onLine&&!busy&&!localStorage[lock]&&state!=='login')runner.start(500)
+ })
  addEventListener('online',()=>{if(active&&!me&&!localStorage[lock])authorize().then(ok=>ok&&bootCloud()).catch(()=>status('pending'))})
  addEventListener('storage',e=>{if(active&&[key,lock].includes(e.key))location.reload()})
  return {get status(){return state},authorize,bootCloud,buttons,get busy(){return busy},changed(){
