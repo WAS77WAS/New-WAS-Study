@@ -1,6 +1,6 @@
 // Durable, device-only queue. Each completed batch has immutable course IDs.
 const queueDB=new Promise((resolve,reject)=>{
- const r=indexedDB.open('NawaImport',1)
+ const r=indexedDB.open('NawaImport'+profileSuffix,1)
  r.onupgradeneeded=()=>{for(const name of ['jobs','parts','snapshots'])r.result.createObjectStore(name)}
  r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)
 })

@@ -47,13 +47,16 @@ export async function decode(index,get){
  for(const [key,list] of Object.entries(index)){
   if(!safe(key)||!Array.isArray(list)||!list.length)throw Error('invalid-index')
   const chunks=[]
-  for(const id of list){
+  for(let offset=0;offset<list.length;offset+=4){
+   const batch=await Promise.all(list.slice(offset,offset+4).map(async id=>{
    if(!/^[a-f0-9]{64}$/.test(id))throw Error('invalid-index')
    const bytes=await get(id)
    if(!bytes||bytes.byteLength>chunkSize||await hash(bytes)!==id)throw Error('integrity')
    total+=bytes.byteLength
    if(total>256*1024*1024)throw Error('quota')
-   chunks.push(bytes)
+   return bytes
+   }))
+   chunks.push(...batch)
   }
   records[key]=JSON.parse(decoder.decode(await new Blob(chunks).arrayBuffer()))
  }
@@ -84,6 +87,12 @@ export function engine({app,user,store,remote,resolve}){
   const state=await get('state')||{rev:0,base:{},local:{}}
   const head=checked(await remote.head())
   if(head.rev<state.rev||head.rev===state.rev&&!sameIndex(head.index,state.base))throw Error('rollback')
+  // A new device can restore directly. Never rewrite the remote head on first read.
+  if(!state.rev&&!Object.keys(state.local).length&&head.rev){
+   const value=await pull(head)
+   await put('state',{rev:head.rev,local:head.index,base:head.index,dirty:false,last:Date.now()})
+   return {status:'restored',value,revision:head.rev}
+  }
   const local=await decode(state.local,id=>get(id))
   const cloud=await pull(head)
   const base=await decode(state.base,id=>get(id))
@@ -127,18 +136,19 @@ export function engine({app,user,store,remote,resolve}){
 }
 function sameIndex(a,b){return Object.keys(a).length===Object.keys(b).length&&Object.keys(a).every(k=>same(a[k],b[k]))}
 export function schedule(task,report,host=window){
- let retry=1000,timer,stopped=false
+ let retry=1000,timer,stopped=false,working=false,again=false
  async function attempt(){
   if(stopped)return
+  if(working){again=true;return}
   if(!host.navigator.onLine){report('offline');return}
-  report('syncing')
+  working=true;report('syncing')
   try{const r=await task();retry=1000;if(!stopped)report(r.status)}
   catch(e){
    if(stopped)return
    const kind=['quota','login','integrity','conflict','rollback'].includes(e.message)?e.message:'pending'
    report(kind)
    if(kind==='pending'){start(retry);retry=Math.min(300000,retry*2)}
-  }
+  }finally{working=false;if(again){again=false;start(1000)}}
  }
  function start(delay=500){clearTimeout(timer);if(!stopped)timer=setTimeout(attempt,delay)}
  const resume=()=>start(0)

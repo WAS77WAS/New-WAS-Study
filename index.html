@@ -9,7 +9,7 @@ function applyTheme(mode){
 const appearance=atlasAppearance({initial:'dark',key:'nawaTheme',change:applyTheme})
 </script>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="nawa.svg"><link rel="apple-touch-icon" href="192.png"><link rel="stylesheet" href="style.css">
-<header><nav><button class="brand" onclick="dashboard()" dir="ltr"><img width="45" height="45" src="nawa.svg" alt="">Nawa <span>| نواة</span></button>
+<header><div id="identity"><span id="identityNotice" role="status"></span><span id="identityMenu"></span></div><nav><button class="brand" onclick="dashboard()" dir="ltr"><img width="45" height="45" src="nawa.svg" alt="">Nawa <span>| نواة</span></button>
 <button data-route="dash" onclick="dashboard()">الرئيسية</button><button data-route="library" onclick="courses()">موادي</button><button data-route="lesson" id="course" onclick="home()" hidden>المذاكرة</button><button data-route="quiz" id="practice" onclick="training()" hidden>التدريب والاختبارات</button><button data-route="mistakes" id="err" onclick="mistakes()" hidden></button><button data-route="trophies" onclick="trophies()">إنجازاتي</button><button data-route="settings" onclick="settings()">الإعدادات</button><button id="theme" onclick="changeTheme()" aria-label="المظهر / Theme">☼</button></nav></header>
 <script>
 setTimeout(async()=>{
@@ -23,4 +23,4 @@ setTimeout(async()=>{
 },15000)
 </script>
 <main id="app"><div class="splash"><img src="nawa.svg" alt="" width="90"><h1>Nawa | نواة</h1>Smart Learning Platform</div></main><dialog id="report"></dialog><dialog id="viewer" aria-label="Slides"></dialog><aside id="toast" role="status" hidden></aside>
-<script src="atlas.js"></script><script src="quiz.js"></script><script src="hub.js"></script><script src="pulse.js"></script><script src="updates.js"></script><script src="nawa.js"></script><script src="smart.js"></script><script src="exams.js"></script><script src="recovery.js"></script><script src="account.js"></script><script src="import.js"></script></html>
+<script src="atlas.js"></script><script src="quiz.js"></script><script src="hub.js"></script><script src="pulse.js"></script><script src="updates.js"></script><script src="nawa.js"></script><script src="smart.js"></script><script src="exams.js"></script><script src="recovery.js"></script><script src="account-ui.js"></script><script src="account.js"></script><script src="import.js"></script></html>

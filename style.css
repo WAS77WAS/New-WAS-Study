@@ -93,3 +93,5 @@ details{padding:12px 0}summary{font-weight:bold}details p{padding:6px 0}
 pre{white-space:pre-wrap;overflow-wrap:anywhere}.foot button{font-size:13px;margin:7px} .level .grow{min-width:88px} .card .bar{width:100%}
 @media(min-width:981px){[dir=rtl] nav .brand{margin-right:0;margin-left:auto}html[dir=ltr] nav .brand{margin-right:auto;margin-left:0}}
 #draftList p{padding:9px 0}.card .muted{font-size:14px}
+
+#identity{width:min(1220px,96%);margin:auto;display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;font-size:13px}#identityNotice{flex:1;overflow-wrap:anywhere}#identityMenu{flex:none}#identityNotice:empty{display:none}@media(max-width:620px){#identity{flex-wrap:wrap}#identityNotice{flex-basis:100%}}

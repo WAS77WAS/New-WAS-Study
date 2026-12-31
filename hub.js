@@ -1,4 +1,5 @@
-const KEY='WAS77WAS.study.v1',today=()=>new Date().toLocaleDateString('sv-SE'),size=x=>Object.keys(x||{}).length
+const profileSuffix=document.querySelector?.('meta[name=was-account]')&&localStorage['nawa.owner.v1']&&localStorage['nawa.primary']&&localStorage['nawa.primary']!==localStorage['nawa.owner.v1']?'.'+localStorage['nawa.owner.v1']:''
+const KEY='WAS77WAS.study.v1'+profileSuffix,today=()=>new Date().toLocaleDateString('sv-SE'),size=x=>Object.keys(x||{}).length
 let account=JSON.parse(localStorage.getItem(KEY)||'null')||{progress:{},unlocked:{},sound:false,en:navigator.language?.startsWith('en')||false},library=[],place='dash',savedView=null,noticeTimer
 function toast(msg){
  if(account.en&&Object.hasOwn(EN,msg))msg=EN[msg]
@@ -11,7 +12,7 @@ function save(){
  for(const id of ['err','course','practice'])$(id).hidden=!course
 }
 function stateFor(p){
- let old=p.groups.length>0?JSON.parse(localStorage.nawaSlides1||'{}'):{}
+ let old=!profileSuffix&&p.groups.length>0?JSON.parse(localStorage.nawaSlides1||'{}'):{}
  return account.progress[p.id]??={done:old.done||{},wrong:old.wrong||{},best:old.best||{},last:old.last||0,skills:{},fixed:{},history:[],days:{},time:0}
 }
 function openCourse(i,enter=true){
