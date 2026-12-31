@@ -53,3 +53,39 @@ copyButton.onclick=async()=>{
  }catch{report.textContent='تعذّر التحقق. استخدم متصفح الدراسة نفسه وتأكد من المساحة. احتفظ ببيانات المتصفح. Verification failed.'}
  finally{dbs.forEach(db=>db.close());copyButton.disabled=false}
 }
+
+// Only a user-selected verified checkpoint can be sent to the approved pilot.
+if(location.hash==='#transfer'&&window.opener){
+ const target='https://nawa-account-pilot.was77was.workers.dev'
+ const source=window.opener
+ const arm=async event=>{
+  if(event.origin!==target||event.source!==source||event.data!=='nawa-request-v1')return
+  removeEventListener('message',arm)
+  try{
+   const db=await openDB('NawaVerifiedCopies')
+   const ids=await new Promise((ok,no)=>{
+    const req=db.transaction('copies').objectStore('copies').getAllKeys()
+    req.onsuccess=()=>ok(req.result);req.onerror=no
+   })
+   report.textContent='اختر بصمة النسخة المحفوظة لنقلها داخل هذا الجهاز إلى '+target+' · لا يتم رفعها هنا.'
+   for(const id of ids.filter(x=>/^[a-f0-9]{64}$/.test(x))){
+    const btn=document.createElement('button')
+    btn.textContent='نقل نسخة · Transfer '+id.slice(0,10)
+    btn.onclick=async()=>{
+     btn.disabled=true
+     try{
+      const data=await entry(db,'copies',id)
+      const {checksum:stamp,...body}=data
+      if(stamp!==id||await checksum(body)!==id)throw Error()
+      source.postMessage({type:'nawa-copy-v1',data},target)
+      report.textContent='أرسلت النسخة إلى نافذة نواة. أكّد الاستيراد هناك. Confirm import in Nawa.'
+     }catch{report.textContent='تعذّر نقل النسخة. Transfer failed.'}
+    }
+    report.after(btn)
+   }
+   if(!ids.length)report.textContent='أنشئ نسخة محلية ثم أعد فتح النقل. Create a copy and reopen transfer.'
+  }catch{report.textContent='لا توجد نسخة محفوظة. No saved checkpoint.'}
+ }
+ addEventListener('message',arm)
+ source.postMessage('nawa-ready-v1',target)
+}
