@@ -238,7 +238,7 @@ function lectureDigest(i){
 }
 async function originalFiles(packs){
  const files={}
- for(const pack of packs)for(const m of pack.imports||[]){
+ for(const pack of packs)for(const m of sourceList(pack)){
   const blob=await queueStore('snapshots','original-'+m.hash)
   if(blob)files[m.hash]=await new Promise((ok,no)=>{
    const reader=new FileReader()
@@ -249,7 +249,7 @@ async function originalFiles(packs){
  return files
 }
 async function restoreOriginals(packs,files){
- const allowed=new Set(packs.flatMap(p=>p.imports||[]).map(x=>x.hash))
+ const allowed=new Set(sourceIds(packs))
  for(const [hash,raw] of Object.entries(files)){
   const bytes=Uint8Array.from(atob(raw),c=>c.charCodeAt(0))
   if(!allowed.has(hash)||!await Atlas.verify(bytes,hash))throw Error('PDF checksum')

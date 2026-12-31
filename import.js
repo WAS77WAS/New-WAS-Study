@@ -33,8 +33,8 @@ function validate(p){
 function download(name,value){
  const a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(new Blob([JSON.stringify(value)],{type:'application/octet-stream'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
 }
-async function backup(){if(!library.length)return toast(say('أضف مادة أولًا','Add a course first'));const data={schema:1,library,account:structuredClone(account),theme:appearance.mode};data.pdfs=await originalFiles(library);data.checksum=await hashText(JSON.stringify(data));download('WAS-Study-'+today()+'.was',data)}
-async function installPack(data){
+async function backup(){return exportStudy()}
+async function installPack(data,fromSync=false){
  if(Object.hasOwn(data,'checksum')){const {checksum,...body}=data;if(!await Atlas.verify(new TextEncoder().encode(JSON.stringify(body)),checksum))throw Error('checksum')}
  const packs=data.schema===1?data.library:[data]
  const current=course
@@ -55,10 +55,13 @@ async function installPack(data){
     if(Object.keys(s.done).some(i=>!/^\d+$/.test(i)||!p.cards[i]))throw Error()
     if(Object.values(s.skills).some(x=>!x||x.wins<0||x.wins>2||![x.wins,x.hits,x.streak,x.errors].every(Number.isFinite)))throw Error()
    }
-   if(!confirm(packs.map(p=>p.name+' · '+p.titles.length+' '+say('محاضرات','lectures')+' · '+p.cards.length+' '+say('بطاقات','cards')+' · '+b.progress[p.id].history.length+' '+say('محاولات','attempts')).join('\n')+'\n'+size(b.unlocked)+' '+say('إنجازات','awards')+'\n'+say('استيراد النسخة ودمج التقدم؟ ستبقى بياناتك الحالية.','Import backup and merge progress? Existing data will be kept.')))return
+   if(!fromSync&&!confirm(packs.map(p=>p.name+' · '+p.titles.length+' '+say('محاضرات','lectures')+' · '+p.cards.length+' '+say('بطاقات','cards')+' · '+b.progress[p.id].history.length+' '+say('محاولات','attempts')).join('\n')+'\n'+size(b.unlocked)+' '+say('إنجازات','awards')+'\n'+say('استيراد النسخة ودمج التقدم؟ ستبقى بياناتك الحالية.','Import backup and merge progress? Existing data will be kept.')))return
+   if(!fromSync)await recoveryPoint('before-restore')
    for(const p of packs){
     const old=library.find(x=>x.id===p.id),incoming=b.progress[p.id],live=account.progress[p.id]
     if(!old||!live)continue
+    if(JSON.stringify(old.titles)!==JSON.stringify(p.titles)||JSON.stringify(old.cards)!==JSON.stringify(p.cards)||JSON.stringify(old.images)!==JSON.stringify(p.images))throw Error('conflict')
+    if(fromSync)continue
     const preferLive=live.time>incoming.time||size(live.done)>size(incoming.done)
     if(old.cards.length!==p.cards.length||old.cards.some((c,i)=>c.p!==p.cards[i].p||c.l!==p.cards[i].l||JSON.stringify(c.rows.map(r=>r.slice(0,2)))!==JSON.stringify(p.cards[i].rows.map(r=>r.slice(0,2)))))throw Error('conflict')
     for(const key of ['done','fixed','days'])Object.assign(incoming[key],live[key])
@@ -68,7 +71,7 @@ async function installPack(data){
      if(!other||x.wins>other.wins||(x.wins===other.wins&&x.hits+x.errors>=other.hits+other.errors))incoming.skills[id]=x
     }
     Object.assign(incoming.wrong,live.wrong)
-    incoming.history=Array.from(new Map([...incoming.history,...live.history].map(x=>[x.date,x])).values()).sort((a,b)=>b.date-a.date)
+    incoming.history=Array.from(new Map([...incoming.history,...live.history].map(x=>[JSON.stringify(x),x])).values()).sort((a,b)=>b.date-a.date)
     incoming.time=Math.max(incoming.time,live.time)
     for(const k of ['year','semester','archived','plan','session','smart','usage'])if(live[k]!=null)incoming[k]=live[k]
     if(preferLive){incoming.last=live.last;incoming.anchor=live.anchor}
@@ -82,6 +85,11 @@ async function installPack(data){
    const before=localStorage.getItem(KEY)
    try{localStorage.setItem(KEY,JSON.stringify(merged))}finally{if(before!==null)localStorage.setItem(KEY,before);else localStorage.removeItem(KEY)}
   }
+  const knownHashes=new Map(library.flatMap(p=>sourceList(p).flatMap(m=>[m.hash,m.content].filter(Boolean).map(h=>[h,p.id]))))
+  for(const p of packs)for(const src of sourceList(p))for(const hash of [src.hash,src.content].filter(Boolean)){
+   if(knownHashes.has(hash)&&knownHashes.get(hash)!==p.id)throw Error('conflict')
+   knownHashes.set(hash,p.id)
+  }
   const stored=packs.filter(p=>!library.some(x=>x.id===p.id))
   await queueStore('snapshots','last-restore',{account:structuredClone(account),theme:appearance.mode})
   if(data.pdfs)await restoreOriginals(packs,data.pdfs)
@@ -90,7 +98,8 @@ async function installPack(data){
   if(data.schema===1){
    for(const p of packs)account.progress[p.id]=data.account.progress[p.id]
    for(const [id,stamp] of Object.entries(data.account.unlocked))account.unlocked[id]=Math.min(account.unlocked[id]??stamp,stamp)
-   if(!library.length){account.sound=!!data.account.sound;account.en=!!data.account.en;account.effectsOff=!!data.account.effectsOff;account.helpOff=!!data.account.helpOff;document.documentElement.lang=account.en?'en':'ar';document.documentElement.dir=account.en?'ltr':'rtl';if(['light','dark','system'].includes(data.theme))appearance.set(data.theme)}
+   if(fromSync){account=structuredClone(data.account)}
+   if(fromSync||!library.length){account.sound=!!data.account.sound;account.en=!!data.account.en;account.effectsOff=!!data.account.effectsOff;account.helpOff=!!data.account.helpOff;document.documentElement.lang=account.en?'en':'ar';document.documentElement.dir=account.en?'ltr':'rtl';if(['light','dark','system'].includes(data.theme))appearance.set(data.theme)}
   }
   library=library.concat(stored)
   for(const p of packs)stateFor(p)
@@ -120,14 +129,14 @@ async function loadPDF(input){
  for(const file of files){
   $('message').textContent=(sources.length+1)+' / '+files.length+' · '+file.name
   const bytes=await file.arrayBuffer(),key=await hash(bytes)
-  if(sources.some(s=>s.hash===key)||library.some(p=>p.id==='pdf-'+key||p.sources?.some(x=>x.hash===key)))throw Error(say('هذا الملف موجود بالفعل','Duplicate file'))
+  if(sources.some(s=>s.hash===key)||library.some(p=>p.id==='pdf-'+key||sourceList(p).some(x=>x.hash===key)))throw Error(say('هذا الملف موجود بالفعل','Duplicate file'))
   const doc=await pdf.getDocument({data:bytes,isEvalSupported:false}).promise
   const index=sources.length+1
   sources.push({name:file.name,hash:key,pages:doc.numPages})
   for(let p=1;p<=doc.numPages;p++)seq.push({doc,p,index})
  }
  const id='pdf-'+(files.length===1?sources[0].hash:await hash(new TextEncoder().encode(sources.map(s=>s.hash).join(','))))
- pdfDoc={numPages:seq.length,getPage:n=>seq[n-1].doc.getPage(seq[n-1].p),seq}
+ pdfDoc={originals:files,numPages:seq.length,getPage:n=>seq[n-1].doc.getPage(seq[n-1].p),seq}
  draft={id,name:'',sources,titles:[],cards:[],groups:[],images:{},files:[],pages:Object.fromEntries(sources.map((s,i)=>[i+1,s.pages]))}
  $('subject').value||=files[0].name.replace(/\.pdf$/i,'')
  $('message').textContent='PDF · '+pdfDoc.numPages
@@ -183,6 +192,7 @@ async function publishCourse(b){
   b.textContent=i+' / '+doc.numPages
   const loc=doc.seq[i-1];target.images[loc.index+'-'+loc.p]=(await raster(await doc.getPage(i))).toDataURL('image/webp',.9)
  }
+ for(const [i,file] of doc.originals.entries())await queueStore('snapshots','original-'+target.sources[i].hash,file)
  await installPack(target)
  }catch(e){toast('تعذّر حفظ المادة، تحقق من المساحة');b.disabled=false}
 }
@@ -195,8 +205,10 @@ function typeAnswer(){
  if(exam)draw()
 }
 async function boot(){
+ if(!await studyCloud.authorize())return
  const db=await dbReady
  library=await new Promise((ok,no)=>{const r=db.transaction('courses').objectStore('courses').getAll();r.onsuccess=()=>ok(r.result);r.onerror=no})
+ if(await beforeUpgrade()===false)return
  await snapshot('pre-120').catch(()=>toast('Snapshot unavailable'))
  const {language}=await import('./localization.mjs')
  language(document.documentElement,account.en?'en':'ar')
@@ -207,5 +219,6 @@ async function boot(){
  paused=localStorage.nawaPause==='1'
  queueStore('snapshots','report').then(saved=>{reportRows=saved||[];drain()}).catch(console.error)
  startUpdate()
+ studyCloud.bootCloud().catch(()=>toast(say('تعذّر تشغيل المزامنة','Sync unavailable')))
 }
 boot().catch(e=>{toast('تعذر تحميل البيانات المحلية. تحقق من التخزين.');console.error(e)})

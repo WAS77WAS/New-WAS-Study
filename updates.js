@@ -1,4 +1,4 @@
-const VERSION='1.2.0',baseURL=new URL('./',location.href).href,metaKey='was-center:'+baseURL
+const VERSION='1.2.1',baseURL=new URL('./',location.href).href,metaKey='was-center:'+baseURL
 let newest=null,updateBusy=false,installEvent,updateStatus='',pending=false
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e})
 async function installApp(){
@@ -7,11 +7,11 @@ async function installApp(){
 }
 function settings(){
  resetRoute('settings')
- const h='<h1>'+say('الإعدادات','Settings')+'</h1><section><h2>'+say('المظهر واللغة','Appearance and language')+'</h2><div class="tools">'+['dark','light','system'].map((m,i)=>btn((m===appearance.mode?'✓ ':'')+say(['داكن','فاتح','النظام'][i],['Dark','Light','System'][i]),"appearance.set('"+m+"');settings()")).join('')+btn(account.en?'العربية':'English','toggleLanguage()')+btn(account.effectsOff?say('تفعيل المؤثرات','Enable effects'):say('تعطيل المؤثرات','Disable effects'),'account.effectsOff=!account.effectsOff;settings()')+btn(account.sound?say('تعطيل الصوت','Mute sound'):say('تشغيل الصوت','Enable sound'),'account.sound=!account.sound;if(account.sound)chime();settings()')+'</div></section>'+
+ const h='<h1>'+say('الإعدادات','Settings')+'</h1>'+recoveryPanel()+'<section><h2>'+say('المظهر واللغة','Appearance and language')+'</h2><div class="tools">'+['dark','light','system'].map((m,i)=>btn((m===appearance.mode?'✓ ':'')+say(['داكن','فاتح','النظام'][i],['Dark','Light','System'][i]),"appearance.set('"+m+"');settings()")).join('')+btn(account.en?'العربية':'English','toggleLanguage()')+btn(account.effectsOff?say('تفعيل المؤثرات','Enable effects'):say('تعطيل المؤثرات','Disable effects'),'account.effectsOff=!account.effectsOff;save();settings()')+btn(account.sound?say('تعطيل الصوت','Mute sound'):say('تشغيل الصوت','Enable sound'),'account.sound=!account.sound;save();if(account.sound)chime();settings()')+'</div></section>'+
  '<section><h2>'+say('التطبيق وبياناتي','App and data')+'</h2><div class="tools">'+action('تثبيت التطبيق','Install app','installApp()','primary')+action('تصدير نسخة احتياطية','Export backup','backup()')+action('استعادة نسخة','Restore backup','pickPack()')+action('نسخة ما قبل التحديث','Pre-update backup','snapshotBackup()')+'</div><p>'+say('على الكمبيوتر وأندرويد اختر التثبيت من قائمة المتصفح. على آيفون اختر مشاركة ثم إضافة إلى الشاشة الرئيسية. حذف بيانات الموقع قد يمسح دراستك. صدّر نسخة خاصة للنقل بين الأجهزة.','Install from your browser menu on desktop or Android. On iPhone use Share → Add to Home Screen. Clearing site data can erase progress. Export a private backup to transfer between devices.')+'</p></section>'+
  '<section><small>WAS77WAS UPDATE CENTER</small><h2 dir="ltr">Pulse</h2><p>'+say('الإصدار الحالي','Current version')+' · '+VERSION+'</p><div id="pulsePrefs"></div><div id="updateInfo"></div><div class="tools">'+action('التحقق من التحديثات','Check for updates','checkUpdates()')+action('تنزيل وتثبيت','Download and install','activateNew()','primary')+action('استعادة الإصدار السابق','Restore previous version','rollback()')+'</div></section>'+
  '<details><summary>'+say('متقدم · التشخيص','Advanced · Diagnostics')+'</summary><div class="tools">'+action('إجراء الفحص','Run checks','diagnostics()')+action('تصدير تقرير بلا محتوى دراسي','Export anonymous report','exportReport()')+'</div><pre dir="ltr" id="diagnosis"></pre></details>'
- page(h+guide(),true);statusLine(updateStatus);showPulse()
+ page(h+guide(),true);statusLine(updateStatus);showPulse();offerRecovery();studyCloud.buttons()
 }
 async function exportReport(){await diagnostics();download('Nawa-health.json',JSON.parse($('diagnosis').textContent))}
 function toggleLanguage(){account.en=!account.en;save();location.reload()}
@@ -38,7 +38,7 @@ async function showPulse(){
 function pulseIdle(){return !running&&place==='dash'&&!document.hidden&&!document.querySelector('dialog[open],input:focus,textarea:focus')&&!pending}
 let refreshing=false
 async function checkUpdates(manual=false){
- if(updateBusy||refreshing)return
+ if(studyCloud.busy||updateBusy||refreshing)return
  updateBusy=true
  try{
   newest=null

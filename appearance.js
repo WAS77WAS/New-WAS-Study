@@ -9,7 +9,7 @@ globalThis.atlasAppearance=function({key,root=document.documentElement,initial='
  }
  function set(value){
   if(!modes.includes(value))throw RangeError('theme')
-  mode=value;paint()
+  mode=value;paint();globalThis.nawaChanged?.()
   if(key)try{localStorage.setItem(key,mode)}catch{return false}
   return true
  }

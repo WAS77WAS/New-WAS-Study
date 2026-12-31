@@ -6,7 +6,7 @@ function toast(msg){
  noticeTimer=setTimeout(()=>$('toast').hidden=true,4500)
 }
 function save(){
- try{localStorage.setItem(KEY,JSON.stringify(account));persist=true}catch{persist=false;toast('تعذّر الحفظ. صدّر نسخة احتياطية.')}
+ try{localStorage.setItem(KEY,JSON.stringify(account));persist=true;globalThis.nawaChanged?.()}catch{persist=false;toast('تعذّر الحفظ. صدّر نسخة احتياطية.')}
  $('err').textContent=(account.en?'Weak points':'نقاط الضعف')+' ('+size(S?.wrong)+')'
  for(const id of ['err','course','practice'])$(id).hidden=!course
 }
