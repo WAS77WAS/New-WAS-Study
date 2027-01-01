@@ -45,7 +45,17 @@ function classify(name,lines){
  return {code,unitName,subject:subject&&((lec||unit)||subject!==stem)?subject:code||'غير مصنف',unit,lec,title:lines.find(l=>l.length>2&&l.length<110&&!/^(course|subject|المادة)\s*:/i.test(l))||stem}
 }
 let poolWorker
-async function parseSlides(file,progress){
+// Array keys isolate temporary pages from completed file and course keys.
+async function finishPages(key,part){
+ const db=await queueDB
+ await new Promise((resolve,reject)=>{
+  const tx=db.transaction('parts','readwrite'),s=tx.objectStore('parts')
+  tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error)
+  s.delete(IDBKeyRange.bound([key,0],[key,4000]))
+  if(part)s.put(part,key)
+ })
+}
+async function parseSlides(file,progress,key,hash){
  const pdf=await import('./vendor/pdf.min.mjs')
  pdf.GlobalWorkerOptions.workerSrc=new URL('./vendor/pdf.worker.min.mjs',location.href).href
  poolWorker??=new pdf.PDFWorker()
@@ -55,6 +65,13 @@ async function parseSlides(file,progress){
   const layers=(await doc.getOptionalContentConfig()).getOrder()
   if(doc.numPages>4000)throw Error('4000+')
   for(let p=1;p<=doc.numPages;p++){
+   if(paused)return null
+   const entry=await queueStore('parts',[key,p])
+   if(entry?.source===hash&&entry.page===p&&entry.digest===await hashText(JSON.stringify([hash,p,entry.slide]))){
+    slides.push({...entry.slide,facts:excerpts(entry.slide.lines)})
+    progress(p,doc.numPages,true)
+    continue
+   }
    const page=await doc.getPage(p),lines=[]
    let line='',y
    for(const item of (await page.getTextContent()).items){
@@ -69,7 +86,10 @@ async function parseSlides(file,progress){
    const canvas=await raster(page,plain?'print':'display')
    let ocr=''
    if(!lines.length&&window.TextDetector)try{ocr=(await new TextDetector().detect(canvas)).map(t=>t.rawValue).join('\n')}catch{}
-   slides.push({lines,ocr,image:canvas.toDataURL('image/webp',.9),facts:excerpts(lines)})
+   const slide={lines,ocr,image:canvas.toDataURL('image/webp',.9)}
+   const digest=await hashText(JSON.stringify([hash,p,slide]))
+   await queueStore('parts',[key,p],{source:hash,page:p,slide,digest})
+   slides.push({...slide,facts:excerpts(lines)})
    page.cleanup();canvas.width=0;progress(p,doc.numPages)
   }
   const meta=classify(file.name,slides[0].lines)
@@ -114,7 +134,7 @@ function reportQueue(){
 }
 function smartImport(){
  resetRoute('library')
- page('<h1>Smart Import</h1><section id="drop"><p>'+say('اسحب ملفات PDF هنا. تبقى على جهازك. نقتبس التعريفات الواضحة فقط.','Drop PDFs here. Files stay on this device. Only clear definitions are quoted.')+'</p><input type="file" multiple accept=".pdf" onchange="enqueue(this.files)"><p>'+say('أو اختر مجلدًا','Or select a folder')+'</p><input type="file" webkitdirectory multiple onchange="enqueue(this.files)"></section><section><progress id="ratio" max="1"></progress><p id="jobs" role="status"></p><button id="pauseQueue" onclick="pauseImport()"></button>'+action('موادي','My courses','courses()')+'<pre style="white-space:pre-wrap;max-height:17rem;overflow:auto" id="results"></pre></section>'+action('مراجعة يدوية','Manual editor','editor()')+action('استيراد نسخة','Restore backup','pickPack()'))
+ page('<h1>'+say('الاستيراد الذكي','Smart Import')+'</h1><section id="drop"><p>'+say('اسحب ملفات PDF هنا. تُحفظ كل صفحة على جهازك لتستأنف بعد الانقطاع. نقتبس التعريفات الواضحة فقط.','Drop PDFs here. Each page is saved locally so you can resume after interruption. Only clear definitions are quoted.')+'</p><input type="file" multiple accept=".pdf" onchange="enqueue(this.files)"><p>'+say('أو اختر مجلدًا','Or select a folder')+'</p><input type="file" webkitdirectory multiple onchange="enqueue(this.files)"></section><section><progress id="ratio" max="1"></progress><p id="jobs" role="status"></p><button id="pauseQueue" onclick="pauseImport()"></button>'+action('موادي','My courses','courses()')+'<pre style="white-space:pre-wrap;max-height:17rem;overflow:auto" id="results"></pre></section>'+action('مراجعة يدوية','Manual editor','editor()')+action('استيراد نسخة','Restore backup','pickPack()'))
  $('drop').ondragover=e=>e.preventDefault()
  $('drop').ondrop=e=>{e.preventDefault();enqueue(e.dataTransfer.files)}
  reportQueue()
@@ -136,7 +156,7 @@ async function enqueue(files){
  await drain()
 }
 function pauseImport(){
- paused=!paused;localStorage.nawaPause=paused?'1':'0';reportQueue()
+ paused=!paused;localStorage['nawaPause'+profileSuffix]=paused?'1':'0';reportQueue()
  if(!paused)drain()
 }
 async function drain(){
@@ -160,9 +180,13 @@ async function processQueue(){
     if(seen.has(hash))throw Error('duplicate')
     let part=await queueStore('parts',key)
     if(!part){
-     part=await parseSlides(file,(i,n)=>{statusText=file.name+' · '+i+'/'+n;reportQueue()})
+     part=await parseSlides(file,(i,n,reused)=>{
+      statusText=file.name+' · '+i+'/'+n+' · '+(reused?say('استئناف','Resuming'):say('محفوظ محليًا','Saved locally'))
+      reportQueue()
+     },key,hash)
+     if(!part)return
      part.hash=hash;part.file=file.name
-     await queueStore('parts',key,part)
+     await finishPages(key,part)
     }
     if(seen.has(part.content))throw Error('duplicate')
     await queueStore('snapshots','original-'+hash,file)
@@ -174,7 +198,8 @@ async function processQueue(){
     reportRows.push(file.name+(gaps.length?' · '+say('مراجعة ص ','Review p. ')+gaps.join(', '):' ✓'))
    }catch(e){
     health.record(Atlas.classify(e).code)
-    if(e.name==='QuotaExceededError')throw e
+    if(['QuotaExceededError','AbortError','UnknownError','InvalidStateError'].includes(e.name))throw e
+    await finishPages(key,null)
     reportRows.push(file.name+' · '+(e.message==='duplicate'?say('مكرر','Duplicate'):say('فشل · تحقق من صلاحية PDF وكلمة المرور','Failed · check PDF integrity and password')))
     await queueStore('parts',key,null);await queueStore('jobs',key,null)
    }
@@ -198,7 +223,7 @@ async function processQueue(){
   }
   await queueStore('snapshots','report',reportRows)
   reportQueue();toast(say('انتهت المعالجة. راجع التقرير.','Processing finished. Review report.'))
- }catch(e){console.error(e);statusText=say('توقّف الحفظ. تحقق من المساحة واستأنف.','Storage interrupted. Check space and resume.');paused=true;reportQueue()}finally{poolWorker?.destroy();poolWorker=null;running=false}
+ }catch(e){console.error(e);statusText=say('توقّف الحفظ. تحقق من المساحة واستأنف.','Storage interrupted. Check space and resume.');paused=true;localStorage['nawaPause'+profileSuffix]='1';reportQueue()}finally{poolWorker?.destroy();poolWorker=null;running=false}
 }
 async function snapshotBackup(){
  const data=await queueStore('snapshots','pre-120')
@@ -262,5 +287,9 @@ function sourceDetails(c){
  const examples=lines.filter(s=>/\b(e\.g\.|examples?|such as|for instance)\b/i.test(s))
  const comparisons=lines.filter(s=>/\b(unlike|whereas|versus|compared|contrast|vs\.)\b/i.test(s))
  const section=(ar,en,values)=>values.length?'<details><summary>'+say(ar,en)+'</summary>'+values.map(x=>english(x)).join('')+'</details>':''
- return section('أمثلة السلايد','Slide examples',examples)+section('مواضع المقارنة','Comparisons',comparisons)+section('النص المستخرج من الصفحة','Page transcript',lines)
+ const f=course.files[c.l.i],covered=new Set(c.l.c.filter(x=>x.rows.length).map(x=>x.p))
+ const gaps=Array.from({length:course.pages[f]},(_,i)=>i+1).filter(p=>!covered.has(p))
+ const review=gaps.length?'<details data-review-pages><summary>'+say('صفحات للمراجعة دون أسئلة','Pages for review without questions')+' · '+gaps.length+'</summary>'+
+  gaps.map(p=>source({...c,p})).join('')+'</details>':''
+ return review+section('أمثلة السلايد','Slide examples',examples)+section('مواضع المقارنة','Comparisons',comparisons)+section('النص المستخرج من الصفحة','Page transcript',lines)
 }
