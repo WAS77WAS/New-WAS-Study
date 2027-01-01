@@ -1,4 +1,4 @@
-const VERSION='1.3.2',baseURL=new URL('./',location.href).href,metaKey='was-center:'+baseURL
+const VERSION='1.3.3',baseURL=new URL('./',location.href).href,metaKey='was-center:'+baseURL
 let newest=null,updateBusy=false,installEvent,updateStatus='',pending=false
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e})
 async function installApp(){
@@ -35,10 +35,10 @@ async function showPulse(){
   if(auto)checkUpdates()
  }
 }
-function pulseIdle(){return !running&&place==='dash'&&!document.hidden&&!document.querySelector('dialog[open],input:focus,textarea:focus')&&!$('identityMenu')?.shadowRoot?.querySelector('dialog[open]')&&!pending}
+function pulseIdle(){return !globalThis.nawaTransferOpen?.()&&!running&&place==='dash'&&!document.hidden&&!document.querySelector('dialog[open],input:focus,textarea:focus')&&!$('identityMenu')?.shadowRoot?.querySelector('dialog[open]')&&!pending}
 let refreshing=false
 async function checkUpdates(manual=false){
- if(studyCloud.busy||updateBusy||refreshing)return
+ if(globalThis.nawaTransferOpen?.()||studyCloud.busy||updateBusy||refreshing)return
  updateBusy=true
  try{
   newest=null
@@ -72,7 +72,7 @@ async function checkUpdates(manual=false){
 }
 function activateNew(){if(place==='settings')return checkUpdates(true)}
 async function rollback(){
- if(place!=='settings'||updateBusy||running)return
+ if(globalThis.nawaTransferOpen?.()||pending||studyCloud.busy||place!=='settings'||updateBusy||running)return
  const s=await getVersion()
  if(!s.previous)return statusLine(say('لا يوجد إصدار سابق محفوظ بعد.','No earlier version is saved.'))
  const c=await caches.open(metaKey+s.previous),r=await c.match(baseURL+'checked')

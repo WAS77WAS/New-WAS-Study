@@ -74,12 +74,14 @@ async function offerRecovery(){
 // Before the first write on an upgraded device, retain the prior records locally.
 // Pending import jobs and original PDF blobs remain in their original stores.
 async function beforeUpgrade(){
- if(!library.length||await queueStore('snapshots','verified-upgrade-pointer'))return
+ if(!library.length)return
+ if(await queueStore('snapshots','verified-upgrade-'+VERSION))return
  const profile=structuredClone(account)
  try{
   const id=await recoveryPoint('upgrade')
   if(!id)throw Error('empty')
   await queueStore('snapshots','verified-upgrade-pointer',id)
+  await queueStore('snapshots','verified-upgrade-'+VERSION,id)
  }catch{
   account=profile
   $('app').innerHTML='<section><h1>'+say('حماية بياناتك','Protect your data')+'</h1><p>'+say('تعذّر إنشاء نقطة استرجاع. لم تُعدّل بياناتك. وفر مساحة على الجهاز ثم أعد المحاولة. لا تمسح بيانات المتصفح.','Could not create a recovery point. Keep your browser data and free some disk space before retrying.')+'</p><button onclick="backup()">'+say('تصدير نسخة','Export backup')+'</button><button onclick="location.reload()">'+say('إعادة المحاولة','Retry')+'</button></section>'

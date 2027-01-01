@@ -46,6 +46,7 @@ copyButton.onclick=async()=>{
   const saved=await entry(dest,'copies',hash)
   const {checksum:stamp,...readback}=saved
   if(stamp!==hash||await checksum(readback)!==hash)throw Error()
+  copyButton.dataset.verified=hash
   link.download='WAS-Study-'+hash.slice(0,10)+'.was'
   link.href=URL.createObjectURL(new Blob([JSON.stringify(saved)],{type:'application/octet-stream'}))
   link.hidden=false;link.style.display='inline-block'
@@ -62,29 +63,33 @@ if(location.hash==='#transfer'&&window.opener){
   if(event.origin!==target||event.source!==source||event.data!=='nawa-request-v1')return
   removeEventListener('message',arm)
   try{
+   await copyButton.onclick()
+   const fresh=copyButton.dataset.verified
    const db=await openDB('NawaVerifiedCopies')
    const ids=await new Promise((ok,no)=>{
     const req=db.transaction('copies').objectStore('copies').getAllKeys()
     req.onsuccess=()=>ok(req.result);req.onerror=no
    })
-   report.textContent='اختر بصمة النسخة المحفوظة لنقلها داخل هذا الجهاز إلى '+target+' · لا يتم رفعها هنا.'
+   report.textContent+=' · اختر بصمة النسخة المحفوظة لنقلها داخل هذا الجهاز إلى '+target+' · لا يتم رفعها هنا.'
    for(const id of ids.filter(x=>/^[a-f0-9]{64}$/.test(x))){
     const btn=document.createElement('button')
-    btn.textContent='نقل نسخة · Transfer '+id.slice(0,10)
+    btn.textContent=(id===fresh?'نقل النسخة الحالية · Transfer current ':'نقل نسخة سابقة · Transfer previous ')+id.slice(0,10)
     btn.onclick=async()=>{
      btn.disabled=true
      try{
       const data=await entry(db,'copies',id)
       const {checksum:stamp,...body}=data
       if(stamp!==id||await checksum(body)!==id)throw Error()
+      if(data.missing?.length)throw Error()
+      if(source.closed)throw Error()
       source.postMessage({type:'nawa-copy-v1',data},target)
       report.textContent='أرسلت النسخة إلى نافذة نواة. أكّد الاستيراد هناك. Confirm import in Nawa.'
-     }catch{report.textContent='تعذّر نقل النسخة. Transfer failed.'}
+     }catch{report.textContent='تعذّر نقل النسخة. افحص ملفات PDF ونافذة نواة. Check PDF originals and the Nawa window.'}
     }
     report.after(btn)
    }
    if(!ids.length)report.textContent='أنشئ نسخة محلية ثم أعد فتح النقل. Create a copy and reopen transfer.'
-  }catch{report.textContent='لا توجد نسخة محفوظة. No saved checkpoint.'}
+  }catch{report.textContent='لم نجد نسخة هنا. افتح نواة من متصفح الدراسة الأصلي. Use your original study browser.'}
  }
  addEventListener('message',arm)
  source.postMessage('nawa-ready-v1',target)
