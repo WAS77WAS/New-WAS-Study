@@ -87,6 +87,9 @@ export function engine({app,user,store,remote,resolve}){
   const state=await get('state')||{rev:0,base:{},local:{}}
   const head=checked(await remote.head())
   if(head.rev<state.rev||head.rev===state.rev&&!sameIndex(head.index,state.base))throw Error('rollback')
+  // A clean first launch is not evidence of a successful migration.
+  if(!head.rev&&!Object.keys(state.local).length&&!Object.keys(head.index).length)
+   return {status:'empty',value:{},revision:0}
   // A new device can restore directly. Never rewrite the remote head on first read.
   if(!state.rev&&!Object.keys(state.local).length&&head.rev){
    const value=await pull(head)

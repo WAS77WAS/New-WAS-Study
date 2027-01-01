@@ -9,7 +9,7 @@ function applyTheme(mode){
 const appearance=atlasAppearance({initial:'dark',key:'nawaTheme',change:applyTheme})
 </script>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="nawa.svg"><link rel="apple-touch-icon" href="192.png"><link rel="stylesheet" href="style.css">
-<header><div id="identity"><span id="identityNotice" role="status"></span><span id="identityMenu"></span></div><nav><button class="brand" onclick="dashboard()" dir="ltr"><img width="45" height="45" src="nawa.svg" alt="">Nawa <span>| نواة</span></button>
+<header><div id="identity"><span id="identityNotice" role="status"></span><span id="identityMenu"><a href="https://nawa-account-pilot.was77was.workers.dev/">Google · تسجيل الدخول · Sign in</a></span></div><nav><button class="brand" onclick="dashboard()" dir="ltr"><img width="45" height="45" src="nawa.svg" alt="">Nawa <span>| نواة</span></button>
 <button data-route="dash" onclick="dashboard()">الرئيسية</button><button data-route="library" onclick="courses()">موادي</button><button data-route="lesson" id="course" onclick="home()" hidden>المذاكرة</button><button data-route="quiz" id="practice" onclick="training()" hidden>التدريب والاختبارات</button><button data-route="mistakes" id="err" onclick="mistakes()" hidden></button><button data-route="trophies" onclick="trophies()">إنجازاتي</button><button data-route="settings" onclick="settings()">الإعدادات</button><button id="theme" onclick="changeTheme()" aria-label="المظهر / Theme">☼</button></nav></header>
 <script>
 setTimeout(async()=>{

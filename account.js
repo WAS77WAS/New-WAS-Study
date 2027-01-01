@@ -9,7 +9,7 @@ const studyCloud=(()=>{
  function login(){location.assign(active?'/account/login':official)}
  function manage(){if(!running&&!pending)settings();else toast(say('أكمل النشاط أولًا','Finish this activity first'))}
  async function change(){
-  if(busy||pending||running)return status('busy')
+  if(globalThis.nawaTransferOpen?.()||busy||pending||running)return status('busy')
   if(library.length)await recoveryPoint('switch')
   sessionStorage.setItem('nawa.switch','yes')
   location.assign('/account/login?switch=1')
@@ -31,6 +31,7 @@ const studyCloud=(()=>{
   const label=$('accountState')
 
   const labels={
+   empty:['الحساب متصل ولا توجد مواد سحابية بعد. افتح نواة من متصفح الدراسة الأصلي لنقل نسختك، ثم وافق على الرفع.','Connected. No cloud courses yet. Open Nawa in your original study browser to transfer and approve upload.'],
    held:['رفع الملفات متوقف بموافقتك. راجع الحساب للاستئناف.','Uploads paused. Review in Account.'],local:['تم الحفظ على الجهاز فقط','Local only'],synced:['تمت المزامنة','Synced'],syncing:['جارٍ المزامنة','Syncing'],
    offline:['لا يوجد اتصال. تبقى التغييرات على الجهاز.','Offline. Changes stay on device.'],
    pending:['تغييرات تنتظر المزامنة. سنعيد المحاولة.','Pending changes. Retrying automatically.'],
@@ -48,7 +49,14 @@ const studyCloud=(()=>{
   if(label)label.textContent=detail
   if(active){
    menu?.update(short+progress,detail)
-   $('identityNotice').textContent=code==='syncing'&&!library.length?say('استعادة موادك تلقائيًا، أبقِ الصفحة مفتوحة','Restoring your courses. Keep this window open.'):['conflict','quota','integrity','pending','login','rollback','held'].includes(code)?short:warning
+   $('identityNotice').textContent=code==='syncing'&&!library.length?say('استعادة موادك تلقائيًا، أبقِ الصفحة مفتوحة','Restoring your courses. Keep this window open.'):['empty','conflict','quota','integrity','pending','login','rollback','held'].includes(code)?short:warning
+   const notice=$('identityNotice')
+   if(code==='empty'&&me&&typeof receiveNawa==='function'){
+    const move=document.createElement('button')
+    move.textContent=say('نقل دراستي من هذا الجهاز','Transfer studies from this device')
+    move.onclick=()=>receiveNawa(me.user)
+    notice.append(' ',move)
+   }
   }
  }
  async function api(route,method='GET',data){
@@ -97,7 +105,7 @@ const studyCloud=(()=>{
   try{await installPack(bundle,true)}finally{pending=false}
  }
  async function cycle(){
-  if(!idle()||busy){runner?.start(3000);return {status:'busy'}}
+  if(globalThis.nawaTransferOpen?.()||!idle()||busy){runner?.start(3000);return {status:'busy'}}
   busy=true
   const stamp=current(),start=generation
   try{
@@ -124,9 +132,10 @@ const studyCloud=(()=>{
      const signature=await hashText(JSON.stringify(additions.map(p=>[p.id,sourceList(p).map(x=>x.hash)])))
      const approval='nawa.files.'+me.user+'.'+signature
      if(localStorage[approval]!=='allow'){
-      if(localStorage[approval]==='hold'||!confirm(say('مزامنة المواد الجديدة وملفاتها مع حسابك؟ سيبقى الحفظ محليًا إذا رفضت.','Sync new courses and their files to your account? Decline to keep changes local.')+' '+additions.length)){
+      if(localStorage[approval]==='hold'||!confirm(say('مزامنة المواد الجديدة وملفاتها مع حسابك؟ سيبقى الحفظ محليًا إذا رفضت.','Sync new courses and their files to your account? Decline to keep changes local.')+' '+additions.length+' · '+me.email+' · '+(new Blob([JSON.stringify(additions)]).size/1048576).toFixed(1)+' MiB + PDF')){
        localStorage[approval]='hold';status('held');buttons();return {status:'held'}
       }
+      await recoveryPoint('approved-upload')
       localStorage[approval]='allow'
      }
     }
@@ -142,6 +151,12 @@ const studyCloud=(()=>{
    await store.put('nawa-sync-stamp:'+me.user,await hashText(stamp))
    await store.put(marker,{rev:prior?.rev||0})
    const result=await client.sync()
+   if(result.status==='empty'){
+    if(library.length||prior?.rev||waiting)throw Error('conflict')
+    await store.put(marker,false)
+    last=0
+    return {status:'empty'}
+   }
    if(result.status==='conflict'){status('conflict');buttons();return result}
    waiting=true
    if(!idle()||generation!==start||current()!==stamp)throw Error('conflict')
@@ -162,7 +177,7 @@ const studyCloud=(()=>{
  async function start(){
   const {engine,schedule}=await import('./sync.mjs')
   client=engine({app:'study',user:me.user,store,remote,resolve})
-  last=(await client.state())?.last||0
+  last=library.length?(await client.state())?.last||0:0
   runner=schedule(cycle,status);buttons()
  }
  function buttons(){
@@ -177,13 +192,7 @@ const studyCloud=(()=>{
   }
   if(!me||state==='login')add('تسجيل الدخول عبر Google','Sign in with Google',()=>location.assign('/account/login'))
   else{
-   if(!client)add('ربط هذا الجهاز ومزامنة دراستي','Link device and sync my studies',async()=>{
-    if(!confirm(say('رفع المواد وملفاتها والتقدم إلى الحساب التالي؟','Upload courses, files and progress to this account?')+' '+me.email))return
-    if(library.length)await recoveryPoint('before-link')
-    localStorage[key]=me.user
-    localStorage[consent]=me.user
-    await start();buttons()
-   })
+   if(!client)add('ربط هذا الجهاز ومزامنة دراستي','Link device and sync my studies',linkLocal)
    else{
     add('مزامنة الآن','Sync now',()=>{
      for(const k of Object.keys(localStorage))if(k.startsWith('nawa.files.'+me.user+'.')&&localStorage[k]==='hold')localStorage.removeItem(k)
@@ -224,7 +233,7 @@ const studyCloud=(()=>{
     }).dataset.sessions='1'
    }
    add('تسجيل الخروج','Sign out',async()=>{
-    if(busy||running||pending)return status('busy')
+    if(globalThis.nawaTransferOpen?.()||busy||running||pending)return status('busy')
     if(!confirm(say('ستبقى بياناتك محليًا لهذا الحساب فقط. قد توجد تغييرات لم تُرفع. هل تريد المتابعة؟','Local work stays on this device. Uploads may be pending. Continue?')))return
     if(library.length)await recoveryPoint('logout')
     runner?.stop();localStorage[lock]=me.session||'1'
@@ -237,7 +246,7 @@ const studyCloud=(()=>{
  async function authorize(){
   if(!active){
    mount()
-   $('identityNotice').textContent=say('النسخة المحلية السابقة · بياناتك باقية هنا. افتح نواة الرسمية للدخول والمزامنة.','Previous local edition · Data stays here. Open official Nawa for account sync.')
+   $('identityNotice').textContent=say('النسخة المحلية السابقة · بياناتك باقية هنا. افتح نواة الرسمية للدخول والمزامنة.','Previous local edition · Data stays here. Open official Nawa for account sync.')+' · v'+VERSION
    const recovery=document.createElement('a')
    recovery.href='./rescue.html';recovery.textContent=say(' • حفظ نسخة للنقل',' • Save a transfer copy')
    $('identityNotice').append(recovery)
@@ -264,12 +273,27 @@ const studyCloud=(()=>{
    return false
   }
  }
+ async function linkLocal(){
+  if(!me||busy||client||!idle()||localStorage[key]!==me.user||localStorage[lock])return status('busy')
+  busy=true
+  try{
+   const stamp=current()
+   if(!confirm(say('مزامنة مكتبة هذا الجهاز وملفاتها مع هذا الحساب؟','Sync the library and files on this device with this account?')+' '+me.email+' · '+library.length))return
+   if(library.length)await recoveryPoint('before-link')
+   if(current()!==stamp||!idle()||localStorage[key]!==me.user||localStorage[lock])throw Error('pending')
+   localStorage[consent]=me.user
+   await start()
+  }finally{busy=false}
+ }
  async function bootCloud(){
   if(!active)return
   if(!me)return status('offline')
   if(library.length&&localStorage[consent]!==me.user){
    status('local')
-   $('identityNotice').textContent=say('مكتبة محلية بانتظار موافقتك على ربطها. افتح إدارة الحساب.','Local study data needs consent. Open Account & privacy.')
+   const button=document.createElement('button')
+   button.textContent=say('مراجعة نقل مكتبة الجهاز إلى حسابي','Review transfer to my account')
+   button.onclick=()=>linkLocal().catch(()=>status('integrity'))
+   $('identityNotice').replaceChildren(button)
    return
   }
   localStorage[consent]=me.user
