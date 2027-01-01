@@ -76,7 +76,7 @@ function home(){
 }
 function cards(v){v=v.toLowerCase().trim();$('grid').innerHTML=L.map(l=>{let m=l.c.filter(c=>[c.e,c.a,...c.rows.flat()].join(' ').toLowerCase().includes(v)),all=(l.e+l.a+' '+(l.i+1)).toLowerCase().includes(v);if(!all&&!m.length)return '';return btn('<div class="row between" dir="ltr"><b class="chip">LECTURE '+String(l.i+1).padStart(2,'0')+'</b><span>↗</span></div><h3 dir="ltr">'+l.e+'</h3><span dir="rtl">'+l.a+'</span><div style="margin-top:auto">'+bar(count(l),l.c.length)+'<div class="muted" dir="auto">'+count(l)+say(' من ',' of ')+l.c.length+say(' بطاقة · ',' cards · ')+(S.best[l.i]!=null?say('أفضل نتيجة ','Best ')+S.best[l.i]+'%':available(l.i,-1).length+say(' عبارة للتدريب',' prompts'))+'</div></div>'+(!all?'<small>'+m[0].e+'</small>':''),'lesson('+l.i+','+(v&&m.length?(m.find(c=>c.e.toLowerCase()===v||c.a===v)||m[0]).id:-1)+')','card')}).join('')||'ما لقينا نتيجة. جرّب كلمة أقصر.'}
 
-const source=c=>btn('السلايد الأصلي · ص '+c.p,'viewer('+c.l.i+','+c.p+')','slidebutton')
+const source=c=>btn(say('السلايد الأصلي · ص ','Original slide · p. ')+c.p,'viewer('+c.l.i+','+c.p+')','slidebutton')
 function cardInfo(c){if(c.review)return reviewSources(c);return '<div class="facts">'+c.rows.map(([v,k,a],i)=>'<div class="fact"><b>'+(i+1)+'</b><div>'+pair(esc(v),esc(a))+'</div></div>').join('')+'</div>'+source(c)+sourceDetails(c)}
 function cardRound(c){
  const pool=byCard(c)

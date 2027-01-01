@@ -218,7 +218,7 @@ async function boot(){
  if(library.length)openCourse(Math.max(0,library.findIndex(p=>p.id===account.current)),false)
  dashboard()
  checkStorage()
- paused=localStorage.nawaPause==='1'
+ paused=localStorage['nawaPause'+profileSuffix]==='1'
  queueStore('snapshots','report').then(saved=>{reportRows=saved||[];drain()}).catch(console.error)
  startUpdate()
  studyCloud.bootCloud().catch(()=>toast(say('تعذّر تشغيل المزامنة','Sync unavailable')))
